@@ -74,8 +74,8 @@ class ApprovalConcurrencyTest {
 		checker2Id = users.save(new AppUser(corp.getId(), "c2" + unique, UserRole.CHECKER)).getId();
 		account = accounts.save(new Account(corp.getId(), unique, 1_000_000_000L));
 		policy = policies.save(new ApprovalPolicy(corp.getId(), 10_000_000, 2)); // 1천만 원 이상은 승인 2명
-		transferId = transfers.save(new TransferRequest("KEY-" + unique, account.getId(), "088", "1109876543210",
-				15_000_000, TransferStatus.PENDING_APPROVAL, makerId, "hash", "LEGACY")).getId();
+		transferId = transfers.save(new TransferRequest(corp.getId(), "KEY-" + unique, account.getId(), "088",
+				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, 2, makerId, "hash", "LEGACY")).getId();
 	}
 
 	@AfterEach
@@ -84,7 +84,8 @@ class ApprovalConcurrencyTest {
 		transfers.deleteById(transferId);
 		policies.delete(policy);
 		accounts.delete(account);
-		users.deleteAllById(List.of(makerId, checker1Id, checker2Id));
+		// 기업을 만들 때 DB가 SYSTEM 계정도 만들므로(V2), 만든 사람 셋만이 아니라 기업의 사용자를 모두 지운다
+		users.deleteAll(users.findByCorporationId(corp.getId()));
 		corporations.deleteById(corp.getId());
 	}
 
