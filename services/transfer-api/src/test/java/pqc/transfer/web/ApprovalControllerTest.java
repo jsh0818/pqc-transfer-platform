@@ -31,7 +31,7 @@ import pqc.transfer.domain.Decision;
 import pqc.transfer.domain.TransferStatus;
 
 /** 결재 API의 입력 확인과 응답 형식. 결재 엔진은 가짜로 두고, DB 없이 돈다. */
-@WebMvcTest(ApprovalController.class)
+@WebMvcTest(value = ApprovalController.class, properties = "pqc.dev-auth.enabled=true")
 class ApprovalControllerTest {
 
 	static final String URL = "/v1/transfers/52001/approvals";
@@ -168,7 +168,14 @@ class ApprovalControllerTest {
 			"{\"decision\":\"approved\"}", // 소문자
 			"{\"decision\":1}",
 			"{\"decision\":\"APPROVED\",\"reason\":3}",
-			"{\"decision\":\"APPROVED\",\"amount\":\"1\"}" // 정의되지 않은 항목
+			"{\"decision\":\"APPROVED\",\"amount\":\"1\"}", // 정의되지 않은 항목
+			// 같은 키가 두 번: 로그·프록시가 첫 값을, 서버가 마지막 값을 보면 판단이 어긋난다
+			"{\"decision\":\"REJECTED\",\"reason\":\"사기 의심\",\"decision\":\"APPROVED\"}",
+			"{\"decision\":\"APPROVED\",\"decision\":\"APPROVED\"}",
+			"{\"decision\":\"REJECTED\",\"reason\":\"가\",\"reason\":\"나\"}",
+			// 본문 뒤에 다른 내용이 붙음
+			"{\"decision\":\"APPROVED\"}{\"decision\":\"REJECTED\"}",
+			"{\"decision\":\"APPROVED\"} x"
 	})
 	void 본문이_계약과_다르면_E1000(String body) throws Exception {
 		expectInvalid(send(body));

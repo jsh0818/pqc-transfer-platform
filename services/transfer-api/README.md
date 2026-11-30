@@ -31,6 +31,7 @@ docker compose -f dev\compose.yml up -d
 `POST /v1/transfers/{transferId}/approvals` (명세: `docs/api/openapi.yaml`의 `decideApproval`)
 
 - 결재자 ID는 W7(JWT) 전까지 개발용 헤더 `X-Dev-User-Id`로 보낸다. W7에서 지운다.
+- **기본은 꺼져 있다**(요청하면 404). 임시 헤더가 배포에 열린 채 남지 않도록 설정 `pqc.dev-auth.enabled=true`일 때만 이 API가 열린다. 로컬에서 켜려면 앱을 실행하는 창에서 `bootRun` 전에 `$env:PQC_DEV_AUTH_ENABLED = "true"`를 실행한다.
 - 결재 자격(활성 `CHECKER`, 출금 계좌와 같은 기업)은 이 헤더를 믿지 않고 DB로 확인한다.
 - 오류는 `{"result_code": "...", "message": "..."}`로 답한다. 코드와 HTTP 상태는 `ErrorCode`, 명세의 표와 같다.
 

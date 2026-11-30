@@ -33,7 +33,7 @@ import pqc.transfer.repository.TransferRequestRepository;
  * 시험마다 롤백되어 DB에 남지 않는다.
  */
 @EnabledIfEnvironmentVariable(named = "POSTGRES_PASSWORD", matches = ".+")
-@SpringBootTest
+@SpringBootTest(properties = "pqc.dev-auth.enabled=true")
 @AutoConfigureMockMvc
 @Transactional
 class ApprovalApiIntegrationTest {
