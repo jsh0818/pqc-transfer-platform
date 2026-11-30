@@ -33,9 +33,12 @@ POST {TRANSFER_API_URL}/v1/transfers
 Content-Type: application/json
 X-Pqc-Corporation-Id: 1001          # 서명으로 확인된 기업
 X-Pqc-Crypto-Mode: HYBRID           # transfer_request.crypto_mode_used
-X-Pqc-Request-Hash: <64자 hex>       # 서명 대상 바이트의 SHA-256, transfer_request.request_hash
-본문: transfer 객체 그대로
+X-Pqc-Request-Hash: <64자 hex>       # 본문 바이트의 SHA-256, transfer_request.request_hash
+본문: transfer 객체를 JCS(RFC 8785)로 정규화한 UTF-8 바이트
 ```
+
+- 요청 해시에는 `security`(nonce, timestamp)가 들어가지 않는다. 같은 이체를 재시도하면(같은 `idempotency_key`, 같은 `transfer`) 해시가 같고, 내용이 하나라도 다르면 해시가 달라진다. 이체 API는 "같은 키에 다른 내용"을 정상 재시도와 구별할 수 있다.
+- 본문을 정규화한 바이트 그대로 보내므로, 이체 API는 JCS 없이 받은 본문의 SHA-256만 계산해 헤더와 같은지 볼 수 있다. 기업이 보낸 키 순서·공백과 상관없이 같은 이체는 같은 본문이 된다.
 
 ## 설정 (환경변수)
 

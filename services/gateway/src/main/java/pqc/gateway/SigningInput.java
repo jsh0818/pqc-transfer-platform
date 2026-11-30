@@ -29,8 +29,13 @@ public final class SigningInput {
         if (security instanceof ObjectNode s) {
             s.remove("signatures");
         }
+        return canonical(copy);
+    }
+
+    /** JSON 값 하나를 JCS(RFC 8785)로 정규화한 UTF-8 바이트. 이체 API로 넘기는 transfer 본문에도 쓴다. */
+    public static byte[] canonical(JsonNode node) {
         try {
-            return new JsonCanonicalizer(JSON.writeValueAsString(copy)).getEncodedString()
+            return new JsonCanonicalizer(JSON.writeValueAsString(node)).getEncodedString()
                     .getBytes(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new GatewayException(ResultCode.E1000, "JCS 정규화 실패", e);

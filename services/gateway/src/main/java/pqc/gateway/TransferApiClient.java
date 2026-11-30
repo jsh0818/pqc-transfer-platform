@@ -17,8 +17,8 @@ import org.springframework.web.client.RestClientException;
  * POST {transferApiUrl}/v1/transfers
  * X-Pqc-Corporation-Id: 서명으로 확인된 기업 ID
  * X-Pqc-Crypto-Mode:    LEGACY | HYBRID | PQC
- * X-Pqc-Request-Hash:   서명 대상 바이트의 SHA-256(hex)
- * 본문: transfer 객체
+ * X-Pqc-Request-Hash:   본문 바이트의 SHA-256(hex). 같은 이체를 재시도하면 같은 값
+ * 본문: transfer 객체를 JCS(RFC 8785)로 정규화한 UTF-8 바이트
  * </pre>
  */
 public interface TransferApiClient {
@@ -35,7 +35,7 @@ public interface TransferApiClient {
                         .header("X-Pqc-Corporation-Id", Long.toString(transfer.corporationId()))
                         .header("X-Pqc-Crypto-Mode", transfer.mode().name())
                         .header("X-Pqc-Request-Hash", transfer.requestHash())
-                        .body(transfer.transferJson())
+                        .body(transfer.transferBody()) // 바이트로 보낸다(문자 인코딩 설정에 따라 한글이 바뀌지 않게)
                         .exchange((request, response) -> ResponseEntity.status(response.getStatusCode())
                                 .headers(h -> h.setContentType(response.getHeaders().getContentType()))
                                 .body(new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8)));

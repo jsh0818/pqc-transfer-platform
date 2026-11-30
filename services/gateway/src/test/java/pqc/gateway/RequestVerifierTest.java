@@ -1,6 +1,8 @@
 package pqc.gateway;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static pqc.gateway.Fixtures.security;
@@ -9,9 +11,13 @@ import static pqc.gateway.Fixtures.signed;
 import static pqc.gateway.Fixtures.transfer;
 import static pqc.gateway.Fixtures.unsigned;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -55,10 +61,47 @@ class RequestVerifierTest {
 
             assertEquals(1001, v.corporationId());
             assertEquals(mode, v.mode());
-            assertEquals(transfer(envelope).toString(), v.transferJson());
-            String expectedHash = HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(SigningInput.of(envelope)));
+            // 본문은 transfer를 JCS로 정규화한 것(키 이름순), 해시는 그 본문 바이트의 SHA-256
+            assertEquals(new String(SigningInput.canonical(transfer(envelope)), StandardCharsets.UTF_8), v.transferJson());
+            assertTrue(v.transferJson().startsWith("{\"amount\":\"1500000\",\"corporation_id\":1001,"), v.transferJson());
+            String expectedHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(v.transferBody()));
             assertEquals(expectedHash, v.requestHash());
+        }
+
+        @Test
+        void 같은_이체를_재시도하면_nonce와_timestamp가_달라도_요청_해시가_같다() {
+            ObjectNode first = unsigned(CryptoMode.HYBRID, 1001);
+            ObjectNode retry = first.deepCopy();
+            security(retry).put("nonce", "retry-nonce-000000001");
+            security(retry).put("timestamp", Fixtures.NOW.plusSeconds(30).toString());
+            VerifiedTransfer a = verifier.verify(sign(first, Fixtures.acmeKids()).toString());
+            VerifiedTransfer b = verifier.verify(sign(retry, Fixtures.acmeKids()).toString());
+            assertEquals(a.requestHash(), b.requestHash());
+            assertEquals(a.transferJson(), b.transferJson());
+
+            ObjectNode changed = unsigned(CryptoMode.HYBRID, 1001);
+            transfer(changed).put("idempotency_key", transfer(first).get("idempotency_key").asString());
+            transfer(changed).put("amount", "1500001");
+            VerifiedTransfer c = verifier.verify(sign(changed, Fixtures.acmeKids()).toString());
+            assertNotEquals(a.requestHash(), c.requestHash(), "같은 키라도 내용이 다르면 해시가 다르다");
+        }
+
+        @Test
+        void 요청의_키_순서와_공백이_달라도_같은_본문과_해시() {
+            ObjectNode signedEnvelope = signed(CryptoMode.LEGACY);
+            VerifiedTransfer a = verifier.verify(signedEnvelope.toString());
+            // 같은 내용을 키 순서를 바꾸고 공백을 넣어 다시 보낸다(서명 대상이 JCS라 서명은 그대로 맞음)
+            security(signedEnvelope).put("nonce", "reordered-nonce-00001");
+            ObjectNode t = transfer(signedEnvelope);
+            ObjectNode reordered = Fixtures.JSON.createObjectNode();
+            List<String> keys = new ArrayList<>(t.propertyNames());
+            Collections.reverse(keys);
+            keys.forEach(k -> reordered.set(k, t.get(k)));
+            signedEnvelope.set("transfer", reordered);
+            ObjectNode resigned = sign(signedEnvelope, Fixtures.acmeKids());
+            VerifiedTransfer b = verifier.verify(resigned.toPrettyString());
+            assertEquals(a.requestHash(), b.requestHash());
+            assertArrayEquals(a.transferBody(), b.transferBody());
         }
 
         @Test

@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,7 +30,7 @@ class TransferApiClientTest {
     MockRestServiceServer server;
     TransferApiClient client;
     final VerifiedTransfer transfer = new VerifiedTransfer(1001, CryptoMode.HYBRID,
-            "{\"amount\":\"1500000\"}", "ab".repeat(32));
+            "{\"amount\":\"1500000\"}".getBytes(StandardCharsets.UTF_8), "ab".repeat(32));
 
     @BeforeEach
     void setUp() {
@@ -52,6 +53,16 @@ class TransferApiClientTest {
         var response = client.forward(transfer);
         assertEquals(201, response.getStatusCode().value());
         assertEquals("{\"result_code\":\"0000\"}", response.getBody());
+        server.verify();
+    }
+
+    @Test
+    void 본문은_받은_바이트_그대로_UTF_8로_넘긴다() {
+        byte[] body = "{\"memo\":\"11월 대금 🙂\"}".getBytes(StandardCharsets.UTF_8);
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andExpect(content().bytes(body))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body("{}"));
+        client.forward(new VerifiedTransfer(1001, CryptoMode.LEGACY, body, "cd".repeat(32)));
         server.verify();
     }
 

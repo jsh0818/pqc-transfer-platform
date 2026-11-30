@@ -133,7 +133,11 @@ public final class RequestVerifier {
         // 5. 본문
         validateTransfer(transfer);
 
-        return new VerifiedTransfer(corporationId, mode, JSON.writeValueAsString(transfer), sha256Hex(signed));
+        // 이체 API로 넘기는 본문은 transfer를 JCS로 정규화한 바이트이고, 요청 해시는 그 바이트의 SHA-256이다.
+        // security(nonce, timestamp)는 넣지 않는다. 같은 이체를 재시도하면(같은 idempotency_key) 해시가 같아야
+        // 이체 API가 "같은 키에 다른 내용"과 정상 재시도를 구별할 수 있다. 이체 API는 받은 본문의 해시로 바로 확인할 수 있다
+        byte[] transferBody = SigningInput.canonical(transfer);
+        return new VerifiedTransfer(corporationId, mode, transferBody, sha256Hex(transferBody));
     }
 
     private static JsonNode parse(String body) {
