@@ -10,8 +10,13 @@ spring:
       ddl-auto: validate             # 테이블은 Flyway만 만든다. 엔티티와 안 맞으면 시작하지 않는다
     open-in-view: false
 
+pqc:
+  gateway:
+    # 게이트웨이 HMAC 키 "키ID:base64,..."(ADR-0004). 기본값(키)을 두지 않는다. 없으면 게이트웨이 경로는 모두 401 (T9)
+    hmac-keys: ${PQC_GATEWAY_HMAC_KEYS:}
+
 server:
-  port: 8081                         # docs/infra/network.md: 이체 API는 8081
+  port: 8081                        # docs/infra/network.md: 이체 API는 8081
 
 management:
   endpoints:

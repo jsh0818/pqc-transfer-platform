@@ -26,6 +26,28 @@ docker compose -f dev\compose.yml up -d
 
 `.\gradlew.bat test`. DB가 필요한 테스트는 `POSTGRES_PASSWORD` 환경변수가 있을 때만 실행된다(위 1, 2번을 먼저).
 
+## 게이트웨이 요청 확인 (HMAC, ADR-0004)
+
+게이트웨이가 넘기는 요청(`POST /v1/transfers` 등)은 HMAC 서명이 맞아야 처리한다. 다른 내부 서비스가 기업 이름을 꾸며 이체를 넣는 것을 막는다(위협 T15).
+
+- 키는 환경변수 `PQC_GATEWAY_HMAC_KEYS`로만 넣는다. 형식은 `키ID:base64`이고, 키를 바꾸는 동안에는 쉼표로 두 개를 둔다(`gw-old:...,gw-new:...`). 키는 32바이트 이상이어야 하고, 형식이 틀리면 앱이 시작하지 않는다.
+- **키가 없어도 앱은 시작한다.** 다만 결재 API와 `/actuator/health` 말고는 모두 401이다.
+- 게이트웨이(팀원 B)에도 **같은 키**를 `GATEWAY_TRANSFER_API_HMAC_KID`, `GATEWAY_TRANSFER_API_HMAC_KEY`로 넣는다.
+- 모든 경로에 적용하고, 예외는 원본 경로가 정확히 `/v1/transfers/{숫자}/approvals`(결재, W7부터 JWT)이거나 `/actuator/health`일 때뿐이다. 쿼리 문자열(`?...`)이 붙으면 어느 경로든 401이다.
+- 실패하면 401 `{"result_code":"E1001","message":"요청을 확인할 수 없습니다"}`. 로그에는 실패 단계(`HEADERS`, `KEY_ID`, `TIMESTAMP`, `SIGNATURE`, `BODY_HASH`, `BODY_TOO_LARGE`, `QUERY_STRING`)와 키 ID만 남는다.
+- 본문은 16KB까지 받는다.
+
+로컬 키 만들기(PowerShell 5.1, 7 모두 됨. 앱을 실행할 창에서 `bootRun` 전에):
+
+```powershell
+# 32바이트 무작위 값을 base64로 만든다. 이 값은 이 창에서만 쓰고 저장소·채팅에 올리지 않는다(T9)
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:PQC_GATEWAY_HMAC_KEYS = "gw-local:" + [Convert]::ToBase64String($bytes)
+```
+
+시험 값(키, 본문, 서명)은 ADR-0004 "시험 값" 표에 있고, `GatewayRequestVerifierTest`가 그 값으로 확인한다.
+
 ## 결재 API
 
 `POST /v1/transfers/{transferId}/approvals` (명세: `docs/api/openapi.yaml`의 `decideApproval`)
