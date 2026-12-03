@@ -2,7 +2,9 @@ package pqc.gateway;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,6 +30,7 @@ import pqc.crypto.CryptoMode;
 
 class TransferApiClientTest {
 
+    final GatewayHmac hmac = GatewayHmacTest.hmac(Fixtures.CLOCK);
     MockRestServiceServer server;
     TransferApiClient client;
     final VerifiedTransfer transfer = new VerifiedTransfer(1001, CryptoMode.HYBRID,
@@ -36,7 +40,7 @@ class TransferApiClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://transfer-api:8081");
         server = MockRestServiceServer.bindTo(builder).build();
-        client = TransferApiClient.rest(builder.build());
+        client = TransferApiClient.rest(builder.build(), hmac);
     }
 
     @Test
@@ -46,6 +50,7 @@ class TransferApiClientTest {
                 .andExpect(header("X-Pqc-Corporation-Id", "1001"))
                 .andExpect(header("X-Pqc-Crypto-Mode", "HYBRID"))
                 .andExpect(header("X-Pqc-Request-Hash", "ab".repeat(32)))
+                .andExpect(header("X-Pqc-Gateway-Timestamp", Long.toString(Fixtures.NOW.getEpochSecond())))
                 .andExpect(content().json("{\"amount\":\"1500000\"}", JsonCompareMode.STRICT))
                 .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
                         .body("{\"result_code\":\"0000\"}"));
@@ -54,6 +59,39 @@ class TransferApiClientTest {
         assertEquals(201, response.getStatusCode().value());
         assertEquals("{\"result_code\":\"0000\"}", response.getBody());
         server.verify();
+    }
+
+    /** 이체 API가 받은 메서드·경로·헤더 값만으로 같은 서명을 다시 계산할 수 있어야 한다(ADR-0004 확인 순서 4). */
+    @Test
+    void 게이트웨이_서명은_실제로_보낸_메서드_경로_헤더_값으로_만든다() {
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andExpect(request -> {
+                    HttpHeaders h = request.getHeaders();
+                    String signature = h.getFirst("X-Pqc-Gateway-Signature");
+                    assertTrue(signature.matches("v1=gw-test:[0-9a-f]{64}"), signature);
+                    assertEquals(hmac.signature(request.getMethod().name(), request.getURI().getRawPath(),
+                            Long.parseLong(h.getFirst("X-Pqc-Corporation-Id")),
+                            CryptoMode.valueOf(h.getFirst("X-Pqc-Crypto-Mode")),
+                            h.getFirst("X-Pqc-Request-Hash"),
+                            Long.parseLong(h.getFirst("X-Pqc-Gateway-Timestamp"))), signature);
+                    assertNull(request.getURI().getRawQuery());
+                })
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body("{}"));
+        client.forward(transfer);
+        server.verify();
+    }
+
+    /** 401은 이체 API가 게이트웨이 서명을 거부한 것이다. 기업 잘못이 아니므로 그대로 넘기지 않는다(ADR-0004). */
+    @ParameterizedTest
+    @CsvSource({"application/json", "application/problem+json"})
+    void 이체_API의_401은_기업에_넘기지_않고_E9000(String type) {
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.parseMediaType(type))
+                        .body("{\"error\":\"gateway signature mismatch\"}"));
+        GatewayException e = assertThrows(GatewayException.class, () -> client.forward(transfer));
+        assertEquals(ResultCode.E9000, e.code());
+        assertTrue(e.getMessage().contains("401"), e.getMessage());
+        assertFalse(e.getMessage().contains("mismatch"), e.getMessage());
     }
 
     @Test
