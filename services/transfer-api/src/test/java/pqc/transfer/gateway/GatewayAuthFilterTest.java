@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import jakarta.servlet.ServletInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Set;
@@ -98,9 +99,24 @@ class GatewayAuthFilterTest {
 
 	@Test
 	void Content_Length가_한도를_넘으면_읽지_않고_401() throws Exception {
-		MockHttpServletRequest request = signedRequest();
-		request.setContent(new byte[GatewayAuthFilter.MAX_BODY_BYTES + 1]);
-		expectRejected(request);
+		// 본문을 읽으면 시험이 실패한다. 읽는 도중의 한도가 아니라 Content-Length 확인에서 막혀야 통과한다
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", AdrTestVector.PATH) {
+			@Override
+			public long getContentLengthLong() {
+				return GatewayAuthFilter.MAX_BODY_BYTES + 1;
+			}
+
+			@Override
+			public int getContentLength() {
+				return GatewayAuthFilter.MAX_BODY_BYTES + 1;
+			}
+
+			@Override
+			public ServletInputStream getInputStream() {
+				throw new AssertionError("Content-Length가 한도를 넘으면 본문을 읽으면 안 된다");
+			}
+		};
+		expectRejected(sign(request));
 	}
 
 	@Test

@@ -31,6 +31,7 @@ docker compose -f dev\compose.yml up -d
 게이트웨이가 넘기는 요청(`POST /v1/transfers` 등)은 HMAC 서명이 맞아야 처리한다. 다른 내부 서비스가 기업 이름을 꾸며 이체를 넣는 것을 막는다(위협 T15).
 
 - 키는 환경변수 `PQC_GATEWAY_HMAC_KEYS`로만 넣는다. 형식은 `키ID:base64`이고, 키를 바꾸는 동안에는 쉼표로 두 개를 둔다(`gw-old:...,gw-new:...`). 키는 32바이트 이상이어야 하고, 형식이 틀리면 앱이 시작하지 않는다.
+- **키 ID는 게이트웨이 규칙(영문 소문자, 숫자, `-`로 1~32자)에 맞춰 만든다.** 이체 API는 더 넓게(`[A-Za-z0-9._-]{1,64}`) 받아서, 대문자나 `.` `_`가 든 키 ID는 이체 API는 시작해도 게이트웨이가 시작하지 않는다.
 - **키가 없어도 앱은 시작한다.** 다만 결재 API와 `/actuator/health` 말고는 모두 401이다.
 - 게이트웨이(팀원 B)에도 **같은 키**를 `GATEWAY_TRANSFER_API_HMAC_KID`, `GATEWAY_TRANSFER_API_HMAC_KEY`로 넣는다.
 - 모든 경로에 적용하고, 예외는 원본 경로가 정확히 `/v1/transfers/{숫자}/approvals`(결재, W7부터 JWT)이거나 `/actuator/health`일 때뿐이다. 쿼리 문자열(`?...`)이 붙으면 어느 경로든 401이다.

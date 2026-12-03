@@ -44,7 +44,12 @@ class GatewayHmacKeysTest {
 	})
 	void 잘못된_설정은_거부하고_메시지에_키_값을_넣지_않는다(String config) {
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> GatewayHmacKeys.parse(config));
-		assertFalse(e.getMessage().contains(KEY_A));
-		assertFalse(e.getMessage().contains(KEY_B));
+		// 각 항목의 ':' 뒤(':'가 없으면 항목 전체)가 키 자리다. 형식이 틀린 값(base64 아님, 짧은 키)도 메시지에 나오면 안 된다
+		for (String entry : config.split(",", -1)) {
+			String value = entry.substring(entry.indexOf(':') + 1).strip();
+			if (!value.isEmpty()) {
+				assertFalse(e.getMessage().contains(value), e.getMessage());
+			}
+		}
 	}
 }
