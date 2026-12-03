@@ -41,7 +41,7 @@
 - `inquiry.transfer_id`는 경로의 `transferId`와 같아야 한다. 서명 범위에 들어가므로 경로만 바꿔 다른 이체를 묻는 것을 막는다. 다르면 `E1000`.
 - 서명한 기업(`corporation_id`)의 이체만 조회된다. 다른 기업의 이체와 없는 이체는 구분 없이 `E2008`(404)로 답해 존재 여부를 알려주지 않는다.
 - 응답의 `0000`은 "조회 성공"이다. 이체의 최종 결과(`POSTED`, `REJECTED`, `FAILED` 등)는 `status`로 판단한다.
-- 구현 참고: `transfer_request`에는 `corporation_id`가 없으므로 소유 확인은 `from_account_id → account.corporation_id`로 이어서 한다. 없는 이체와 다른 기업 이체를 쿼리 하나로 판단해야 응답 시간 차이로 존재 여부가 새지 않는다.
+- 구현 참고: 소유 확인은 `transfer_request.corporation_id`(V2에서 추가, 출금 계좌의 기업과 같음이 DB로 보장됨)로 한다. `WHERE id = ? AND corporation_id = ?` 쿼리 하나로 없는 이체와 다른 기업 이체를 구분 없이 판단해야 응답 시간 차이로 존재 여부가 새지 않는다.
 - 세션 유효기간: 조회는 이체를 보내고 한참 뒤에 올 수 있다. 세션이 만료되면 키 교환을 다시 해서 새 `session_id`를 쓴다. 만료 시간은 W3 세션 API에서 정한다.
 - 어드민은 이 API를 쓰지 않는다. 어드민 조회 API는 어드민 화면을 만들 때(W7) 추가한다(결재 API는 승인·거절 POST뿐이다).
 

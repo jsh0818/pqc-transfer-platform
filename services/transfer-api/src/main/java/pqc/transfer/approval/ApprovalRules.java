@@ -3,7 +3,7 @@ package pqc.transfer.approval;
 import java.util.List;
 import pqc.transfer.domain.ApprovalPolicy;
 
-/** DB 없이 시험할 수 있는 순수 규칙. */
+/** DB 없이 시험할 수 있는 순수 규칙. 이체 접수(W3) 때 필요 승인 수를 정하는 데 쓰고, 결과는 이체 행에 저장한다. */
 public final class ApprovalRules {
 
 	private ApprovalRules() {

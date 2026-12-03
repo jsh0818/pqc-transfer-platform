@@ -1,7 +1,8 @@
-# ERD: 이체 · 원장 · 결재 (v0.2, W1 초안. 정책 변경 승인 테이블 추가)
+# ERD: 이체 · 원장 · 결재 (v0.3, V2 마이그레이션: 이체를 기업 단위로 묶음)
 
 > 목적: 이체 한 건이 DB에 어떻게 기록되는지 정한다. 이체 API, 결재 엔진, 원장, 대사 배치가 모두 이 구조를 쓴다.
 > v0.2 변경: 위협 T13(내부자 단독 정책 변경) 대응으로 `policy_change_request` 테이블과 규칙 R8~R10을 추가했다.
+> v0.3 변경(V2, 2026-11-30): `transfer_request`에 `corporation_id`와 `required_approvals`를 추가하고, 멱등성 키를 기업 안에서 유일하게 바꿨다(R1, ADR-0002). 기업별 `SYSTEM` 계정을 추가했다(ADR-0003). 규칙 R11, R12를 추가했다.
 > 상태: 초안. 팀원과 검토해 W1 말 "계약 확정"에서 고정한다. 고정 후 변경은 서로 알린다(PR + ADR).
 > DB: PostgreSQL. 스키마 변경은 Flyway 마이그레이션 파일로만 한다.
 
@@ -12,6 +13,7 @@ erDiagram
     CORPORATION ||--o{ APP_USER : "소속"
     CORPORATION ||--o{ ACCOUNT : "보유"
     CORPORATION ||--o{ APPROVAL_POLICY : "정책 정의"
+    CORPORATION ||--o{ TRANSFER_REQUEST : "이체 소유"
     ACCOUNT ||--o{ TRANSFER_REQUEST : "출금 계좌"
     APP_USER ||--o{ TRANSFER_REQUEST : "작성자(maker)"
     TRANSFER_REQUEST ||--o{ APPROVAL : "결재 단계"
@@ -36,7 +38,7 @@ erDiagram
         bigint id PK
         bigint corporation_id FK
         varchar login_id UK
-        varchar role "MAKER, CHECKER, ADMIN"
+        varchar role "MAKER, CHECKER, ADMIN, SYSTEM"
         boolean active
     }
     ACCOUNT {
@@ -55,13 +57,15 @@ erDiagram
     }
     TRANSFER_REQUEST {
         bigint id PK
-        varchar idempotency_key UK "중복 이체 방지"
-        bigint from_account_id FK
+        bigint corporation_id FK "이체의 기업"
+        varchar idempotency_key "UK(corporation_id, idempotency_key)"
+        bigint from_account_id FK "FK(from_account_id, corporation_id)"
         varchar to_bank_code
         varchar to_account_no
         bigint amount "원 단위 정수"
         varchar status "상태 흐름은 3장"
-        bigint maker_user_id FK
+        int required_approvals "접수 시점의 필요 승인 수"
+        bigint maker_user_id FK "FK(maker_user_id, corporation_id)"
         varchar request_hash "요청 본문 해시"
         varchar crypto_mode_used "처리에 쓴 모드"
         timestamp requested_at
@@ -120,10 +124,10 @@ erDiagram
 | 테이블 | 한 줄 설명 | 이 테이블이 막는 문제 |
 | --- | --- | --- |
 | `corporation` | 기업 고객. 암호 모드(LEGACY, HYBRID, PQC)와 허용 최저 모드를 기업별로 가진다 | 다운그레이드: 최저 모드 밑으로 못 내리게 함 |
-| `app_user` | 이체를 만들거나 승인하는 사용자와 역할 | 권한 없는 사람의 이체 |
+| `app_user` | 이체를 만들거나 승인하는 사용자와 역할. 기업마다 `SYSTEM` 계정이 하나 있다(게이트웨이로 들어온 이체의 작성자, 결재 불가) | 권한 없는 사람의 이체 |
 | `account` | 계좌. `balance`는 편의용 합계이고 원장과 맞는지 매일 검증한다 | 잔액 불일치 |
 | `approval_policy` | "이 금액 이상이면 승인 N명" 규칙 | 고액을 혼자 보내는 것 |
-| `transfer_request` | 이체 요청 한 건. `idempotency_key`가 유니크 | 같은 요청이 두 번 처리되는 것 |
+| `transfer_request` | 이체 요청 한 건. 기업 안에서 `idempotency_key`가 유니크. 접수 때 정한 필요 승인 수를 들고 있다 | 같은 요청이 두 번 처리되는 것, 접수 뒤 정책이 낮아져 결재가 줄어드는 것 |
 | `approval` | 결재 한 단계의 기록 | 만든 사람이 직접 승인 |
 | `policy_change_request` | 기업의 암호 모드·최저 모드를 바꾸려는 요청과 승인 기록. 승인되어야만 `corporation` 값이 바뀐다 | 관리자 한 명이 혼자 최저 모드를 낮추는 것(T13) |
 | `journal` | 이체가 확정될 때 만드는 전표(거래 묶음) | 한 이체가 반쯤만 기록되는 것 |
@@ -165,7 +169,7 @@ stateDiagram-v2
 
 | 번호 | 규칙 | 막는 방법 |
 | --- | --- | --- |
-| R1 | 같은 `idempotency_key`는 한 번만 처리 | `transfer_request.idempotency_key` UNIQUE. 중복 요청은 기존 결과를 돌려줌 |
+| R1 | 한 기업 안에서 같은 `idempotency_key`는 한 번만 처리 | `UNIQUE (corporation_id, idempotency_key)`(V2). 중복 요청은 같은 기업의 기존 결과만 돌려줌. 다른 기업과 키가 겹쳐도 서로 영향이 없다(ADR-0002) |
 | R2 | 한 전표의 차변 합계 = 대변 합계 | 전표 확정 시 서비스에서 검증 + 대사 배치에서 재검증 |
 | R3 | 원장은 수정·삭제하지 않는다 | `ledger_entry`에 UPDATE·DELETE 권한을 주지 않음. 정정은 역분개 |
 | R4 | 만든 사람과 승인한 사람은 달라야 한다 | `approval.checker_user_id <> transfer_request.maker_user_id`를 서비스 검증 + 가능하면 DB 제약 |
@@ -175,10 +179,12 @@ stateDiagram-v2
 | R8 | 정책 변경의 요청자와 승인자는 달라야 한다 | `policy_change_request`의 CHECK 제약: `decided_by IS NULL OR decided_by <> requested_by`. 같은 테이블 안의 두 열이라 R4와 달리 DB가 직접 강제할 수 있다 |
 | R9 | 기업의 암호 모드·최저 모드는 승인된 요청으로만 바뀐다 | `corporation`을 바꾸는 코드를 한 서비스로 모으고, 요청·승인·반영을 모두 `audit_log`에 남긴다(`target_type = POLICY_CHANGE`). `status`와 `decided_by`의 일관성도 CHECK로 강제: `(status = 'PENDING') = (decided_by IS NULL)` |
 | R10 | 같은 기업의 같은 항목에 처리 대기 요청은 하나만 | 부분 유니크 인덱스: `UNIQUE (corporation_id, target_field) WHERE status = 'PENDING'`. 동시에 두 요청이 승인되어 값이 꼬이는 것을 막는다 |
+| R11 | 이체의 출금 계좌와 작성자는 이체의 기업 소속이어야 한다 | 복합 외래키 `(from_account_id, corporation_id) → account(id, corporation_id)`, `(maker_user_id, corporation_id) → app_user(id, corporation_id)`(V2) |
+| R12 | 접수된 이체는 상태(`status`)만 바뀐다 | 트리거 `trg_transfer_core_immutable`(V2). 금액·계좌·필요 승인 수 등을 결재 뒤에 바꾸지 못한다. 엔티티도 `updatable = false` |
 
 ## 5. 아직 정하지 않은 것 (팀이 정할 것)
 
-1. 결재 승인 수가 2명 이상일 때 같은 사람이 두 번 승인하지 못하게 할지(권장: `UNIQUE(transfer_id, checker_user_id)`)
+1. ~~결재 승인 수가 2명 이상일 때 같은 사람이 두 번 승인하지 못하게 할지~~ → V1에서 `UNIQUE(transfer_id, checker_user_id)`로 정함(E2009)
 2. 입금 계좌가 우리 DB에 없는 타 은행 계좌일 때의 처리(현재는 `to_bank_code` + `to_account_no`만 기록)
 3. `account.balance` 캐시를 둘지, 항상 원장 합계로 계산할지(성능 vs 단순함, W9 성능 측정 때 판단)
 4. 일 마감 대사 결과 테이블(`daily_reconciliation`)은 W8에 추가한다. 지금은 ERD에 넣지 않는다.
@@ -187,3 +193,4 @@ stateDiagram-v2
 7. 승인할 수 있는 관리자가 한 명뿐인 기업은 정책을 바꿀 수 없다. 의도된 동작이지만, 데모 데이터에 관리자를 2명 이상 만들어 둔다.
 8. 정책 변경 요청이 오래 처리되지 않을 때 만료시킬지(`EXPIRED` 상태 추가). 초안은 만료 없이 둔다.
 9. 구·신 모드를 함께 허용하는 전환 기간(위협 모델 T10)의 종료 시각을 어디에 저장할지(예: `corporation.transition_until`). W5~W6 무중단 전환 설계 때 정한다.
+10. 어떤 정책 구간에도 들지 않는 금액의 필요 승인 수. `ApprovalRules`는 0(승인 불필요)으로 보고, 0이면 접수 즉시 `APPROVED`가 된다. W3 이체 접수 구현 때 기업마다 0원 구간을 반드시 두게 할지 정한다.

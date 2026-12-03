@@ -64,8 +64,8 @@ class ApprovalApiIntegrationTest {
 		checker2Id = users.save(new AppUser(corp.getId(), "api-checker2", UserRole.CHECKER)).getId();
 		Account account = accounts.save(new Account(corp.getId(), "2002345678901", 1_000_000_000L));
 		policies.save(new ApprovalPolicy(corp.getId(), 10_000_000, 2)); // 1천만 원 이상은 승인 2명
-		transferId = transfers.save(new TransferRequest("API-KEY-" + System.nanoTime(), account.getId(), "088",
-				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, makerId, "hash", "LEGACY")).getId();
+		transferId = transfers.save(new TransferRequest(corp.getId(), "API-KEY-" + System.nanoTime(), account.getId(),
+				"088", "1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, 2, makerId, "hash", "LEGACY")).getId();
 	}
 
 	ResultActions decide(long userId, String body) throws Exception {

@@ -45,6 +45,7 @@ class ApprovalServiceTest {
 	@Autowired
 	TransferRequestRepository transfers;
 
+	long corpId;
 	long makerId;
 	long checker1Id;
 	long checker2Id;
@@ -53,22 +54,23 @@ class ApprovalServiceTest {
 	@BeforeEach
 	void 준비() {
 		Corporation corp = corporations.save(new Corporation("테스트기업", "000-00-00000", "LEGACY", "LEGACY"));
+		corpId = corp.getId();
 		makerId = users.save(new AppUser(corp.getId(), "maker1", UserRole.MAKER)).getId();
 		checker1Id = users.save(new AppUser(corp.getId(), "checker1", UserRole.CHECKER)).getId();
 		checker2Id = users.save(new AppUser(corp.getId(), "checker2", UserRole.CHECKER)).getId();
 		Account account = accounts.save(new Account(corp.getId(), "1002345678901", 1_000_000_000L));
-		// 1천만 원 이상은 승인 2명
+		// 1천만 원 이상은 승인 2명. 이체는 접수 시점에 이 정책으로 정한 필요 승인 수(2)를 들고 있다.
 		policies.save(new ApprovalPolicy(corp.getId(), 10_000_000, 2));
-		transferId = transfers.save(new TransferRequest("KEY-" + System.nanoTime(), account.getId(), "088",
-				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, makerId, "hash", "LEGACY")).getId();
+		transferId = transfers.save(new TransferRequest(corpId, "KEY-" + System.nanoTime(), account.getId(), "088",
+				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, 2, makerId, "hash", "LEGACY")).getId();
 	}
 
 	@Test
 	void 만든_사람은_자기_이체를_승인할_수_없다() {
 		// CHECKER 역할인 사람이 직접 만든 이체. 자격은 있지만 자기 이체라서 막힌다(R4).
 		Account account = accounts.findById(transfers.findById(transferId).orElseThrow().getFromAccountId()).orElseThrow();
-		long ownId = transfers.save(new TransferRequest("KEY-OWN-" + System.nanoTime(), account.getId(), "088",
-				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, checker1Id, "hash", "LEGACY")).getId();
+		long ownId = transfers.save(new TransferRequest(corpId, "KEY-OWN-" + System.nanoTime(), account.getId(), "088",
+				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, 2, checker1Id, "hash", "LEGACY")).getId();
 		ApprovalException e = assertThrows(ApprovalException.class,
 				() -> service.decide(ownId, checker1Id, Decision.APPROVED, null));
 		assertEquals(ErrorCode.SAME_USER, e.getErrorCode());
@@ -118,13 +120,24 @@ class ApprovalServiceTest {
 	}
 
 	@Test
-	void 정책에_없는_금액도_최소_1명의_승인이_필요하다() {
-		Account account = accounts.findById(transfers.findById(transferId).orElseThrow().getFromAccountId()).orElseThrow();
-		long smallId = transfers.save(new TransferRequest("KEY-SMALL-" + System.nanoTime(), account.getId(), "088",
-				"1109876543210", 5_000_000, TransferStatus.PENDING_APPROVAL, makerId, "hash", "LEGACY")).getId();
-		ApprovalResult result = service.decide(smallId, checker1Id, Decision.APPROVED, null);
-		assertEquals(1, result.requiredApprovals());
-		assertEquals(TransferStatus.APPROVED, result.status());
+	void 정책이_나중에_낮아져도_접수_때_정한_필요_승인_수를_쓴다() {
+		// 접수 뒤 관리자가 정책을 "승인 1명"으로 낮춘 경우. 이미 접수된 이체는 여전히 2명이 필요하다.
+		policies.deleteAll(policies.findByCorporationId(corpId));
+		policies.flush(); // Hibernate는 삽입을 삭제보다 먼저 보내므로, 같은 구간을 다시 넣기 전에 삭제를 먼저 반영한다
+		policies.saveAndFlush(new ApprovalPolicy(corpId, 10_000_000, 1));
+
+		ApprovalResult first = service.decide(transferId, checker1Id, Decision.APPROVED, null);
+		assertEquals(2, first.requiredApprovals());
+		assertEquals(TransferStatus.PENDING_APPROVAL, first.status());
+	}
+
+	@Test
+	void SYSTEM_계정은_결재할_수_없다() {
+		// 기업을 만들면 DB가 SYSTEM 계정을 하나 만든다(V2 트리거)
+		long systemId = users.findByCorporationIdAndRole(corpId, UserRole.SYSTEM).orElseThrow().getId();
+		ApprovalException e = assertThrows(ApprovalException.class,
+				() -> service.decide(transferId, systemId, Decision.APPROVED, null));
+		assertEquals(ErrorCode.NOT_AUTHORIZED, e.getErrorCode());
 	}
 
 	@Test
