@@ -28,6 +28,7 @@ Spring Boot 4.1.3, Java 21이며 루트 Gradle 빌드에 들어 있다. 서명 �
 
 검증을 통과하면 아래처럼 넘긴다. 이체 API의 2xx·4xx JSON 응답(`application/json`, `application/*+json`)은 상태 코드와 본문을 그대로 돌려준다. 5xx, 그 밖의 상태, JSON이 아닌 응답은 내부 오류 내용이 섞일 수 있어 기업에 넘기지 않고 `E9000`으로 답한다(로그에는 상태와 형식만 남긴다). 연결 2초, 응답 10초가 지나도 `E9000`이다.
 401도 `E9000`이다. 이체 API가 게이트웨이 서명을 거부한 것이라 기업 잘못이 아니라 키·시계 설정 오류나 내부망의 위조 신호다(ADR-0004).
+4xx인데 본문에 `result_code`(빈 값이 아닌 문자열)가 없어도 `E9000`이다. 경로·메서드가 어긋나 Spring 기본 오류 본문(`timestamp`, `status`, `error`, `path`)이 온 것이라 게이트웨이나 설정 문제다(#30 리뷰). 2xx는 `result_code`가 없어도 그대로 넘기고 로그에 경고만 남긴다(본문은 남기지 않는다). 이체가 이미 접수됐는데 실패로 답하면 기업이 새 `idempotency_key`로 다시 보내 이중 이체가 될 수 있기 때문이다.
 
 ```
 POST {TRANSFER_API_URL}/v1/transfers
@@ -67,6 +68,8 @@ X-Pqc-Gateway-Signature: v1=<키 ID>:<64자 hex>   # 게이트웨이 서명(아�
 | `CRYPTO_KEY_<KID>_ALG`, `CRYPTO_KEY_<KID>_PUBLIC` | 기업 공개키(`libs/crypto`의 `EnvKeyProvider`. X.509 DER을 base64로) |
 
 게이트웨이는 DB에 닿지 못하므로(DMZ) 기업 정보를 설정으로 받는다.
+
+`TRANSFER_API_URL`이 `http(s)://호스트:포트` 형식이 아니거나 경로·쿼리가 붙어 있으면(예: `http://transfer-api:8081/api`) 시작하지 않는다. 실제 경로는 `/api/v1/transfers`인데 게이트웨이 서명에는 `/v1/transfers`가 들어가 모든 요청이 이체 API의 401 → `E9000`이 되기 때문이다(#31 리뷰). 끝의 `/` 하나는 받는다.
 
 시작할 때 키 설정을 확인하고, 틀리면 시작하지 않는다(설정 실수가 요청마다 `E1001`로만 보여 공격과 구별되지 않는 것을 막는다).
 - 모든 기업에 kid가 1개 이상 있고, 모든 kid의 공개키를 읽을 수 있어야 한다.

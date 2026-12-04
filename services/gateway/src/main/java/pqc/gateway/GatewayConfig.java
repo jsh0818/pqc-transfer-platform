@@ -54,7 +54,7 @@ public class GatewayConfig {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(10));
         return TransferApiClient.rest(RestClient.builder()
-                .baseUrl(properties.transferApiUrl().toString())
+                .baseUrl(TransferApiClient.baseUrl(properties.transferApiUrl()))
                 .requestFactory(factory)
                 .build(), hmac);
     }
