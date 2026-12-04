@@ -3,6 +3,7 @@ package pqc.gateway;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -36,8 +37,10 @@ public class GatewayConfig {
         return CorporationDirectory.of(properties, keys);
     }
 
+    /** Redis 비밀번호가 없으면 시작하지 않는다(T9). 설정 실수가 요청마다 E9000으로만 보이지 않게 시작 단계에서 막는다. */
     @Bean
-    NonceStore nonceStore(StringRedisTemplate redis) {
+    NonceStore nonceStore(StringRedisTemplate redis, @Value("${spring.data.redis.password:}") String redisPassword) {
+        requireRedisPassword(redisPassword);
         return NonceStore.redis(redis);
     }
 
@@ -63,5 +66,12 @@ public class GatewayConfig {
     RequestVerifier requestVerifier(CorporationDirectory corporations, Signer signer, NonceStore nonces, Clock clock,
             GatewayProperties properties) {
         return new RequestVerifier(corporations, signer, nonces, clock, properties.clockSkew(), properties.nonceTtl());
+    }
+
+    /** 오류 메시지에 값을 넣지 않는다(T9). */
+    static void requireRedisPassword(String password) {
+        if (password == null || password.isBlank()) {
+            throw new IllegalStateException("Redis 비밀번호 설정 없음(REDIS_PASSWORD)");
+        }
     }
 }

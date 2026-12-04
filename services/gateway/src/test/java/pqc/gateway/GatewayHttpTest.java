@@ -26,7 +26,7 @@ import pqc.crypto.KeyProvider;
 
 /** HTTP 상태, 외부 메시지, 이체 API 전달을 본다. Redis와 이체 API는 시험용으로 바꾼다. */
 @SpringBootTest(properties = {
-        "spring.data.redis.password=unused-in-test",
+        "REDIS_PASSWORD=unused-in-test", // application.yaml이 읽는 환경변수 이름(틀리면 시작하지 않는다)
         "gateway.corporations.1001.floor=LEGACY",
         "gateway.corporations.1001.kids=acme-rsa,acme-mldsa",
         "gateway.corporations.1002.floor=HYBRID",
