@@ -31,6 +31,9 @@ import pqc.crypto.KeyProvider;
         "gateway.corporations.1001.kids=acme-rsa,acme-mldsa",
         "gateway.corporations.1002.floor=HYBRID",
         "gateway.corporations.1002.kids=beta-rsa,beta-mldsa",
+        // application.yaml이 읽는 환경변수 이름으로 넣는다(이름이 틀리면 시작하지 않는다)
+        "GATEWAY_TRANSFER_API_HMAC_KID=" + GatewayHmacTest.KID,
+        "GATEWAY_TRANSFER_API_HMAC_KEY=" + GatewayHmacTest.KEY,
 })
 @AutoConfigureMockMvc
 class GatewayHttpTest {
@@ -67,13 +70,16 @@ class GatewayHttpTest {
                 if (r == null) {
                     throw new GatewayException(ResultCode.E9000, "이체 API 호출 실패");
                 }
-                return r;
+                return TransferApiClient.relay(r); // 실제 클라이언트와 같은 응답 처리
             };
         }
     }
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    GatewayHmac hmac;
 
     @Autowired
     org.springframework.core.env.Environment env;
@@ -111,6 +117,23 @@ class GatewayHttpTest {
                         .content(Fixtures.signed(CryptoMode.LEGACY).toString()))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.result_code").value("E2002"));
+    }
+
+    @Test
+    void 환경변수의_키로_ADR_0004_시험_값과_같은_서명을_만든다() {
+        assertEquals(GatewayHmacTest.SIGNATURE, hmac.signature("POST", "/v1/transfers", 1001, CryptoMode.HYBRID,
+                GatewayHmacTest.HASH, GatewayHmacTest.TIMESTAMP));
+    }
+
+    @Test
+    void 이체_API가_게이트웨이_서명을_거부하면_500_E9000이고_401을_넘기지_않는다() throws Exception {
+        apiResponse.set(ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"error\":\"gateway signature mismatch\"}"));
+        mvc.perform(post("/v1/transfers").contentType(MediaType.APPLICATION_JSON)
+                        .content(Fixtures.signed(CryptoMode.LEGACY).toString()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().json("{\"result_code\":\"E9000\",\"message\":\"서버 내부 오류입니다\"}",
+                        JsonCompareMode.STRICT));
     }
 
     @Test

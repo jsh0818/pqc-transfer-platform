@@ -41,16 +41,22 @@ public class GatewayConfig {
         return NonceStore.redis(redis);
     }
 
+    /** 이체 API로 넘기는 요청의 게이트웨이 서명(ADR-0004, T15). 키 설정이 없거나 틀리면 시작하지 않는다. */
+    @Bean
+    GatewayHmac gatewayHmac(GatewayProperties properties, Clock clock) {
+        return GatewayHmac.of(properties.transferApiHmac(), clock);
+    }
+
     /** 이체 API가 멈춰도 게이트웨이 요청이 무한정 쌓이지 않도록 연결·응답 시간을 제한한다(T12). */
     @Bean
-    TransferApiClient transferApiClient(GatewayProperties properties) {
+    TransferApiClient transferApiClient(GatewayProperties properties, GatewayHmac hmac) {
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(10));
         return TransferApiClient.rest(RestClient.builder()
                 .baseUrl(properties.transferApiUrl().toString())
                 .requestFactory(factory)
-                .build());
+                .build(), hmac);
     }
 
     @Bean

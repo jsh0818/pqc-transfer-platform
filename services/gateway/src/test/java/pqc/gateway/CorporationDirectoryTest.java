@@ -23,7 +23,7 @@ class CorporationDirectoryTest {
 
     static GatewayProperties properties(Map<Long, Corporation> corporations) {
         return new GatewayProperties(URI.create("http://transfer-api:8081"), Duration.ofMinutes(5), Duration.ofMinutes(10),
-                corporations);
+                corporations, null);
     }
 
     static IllegalStateException refused(Map<Long, Corporation> corporations, KeyProvider keys) {

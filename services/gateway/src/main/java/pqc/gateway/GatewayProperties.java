@@ -16,13 +16,15 @@ import pqc.crypto.CryptoMode;
  * @param clockSkew      timestamp 허용 범위(앞뒤). 전문 규격 5분
  * @param nonceTtl       nonce 보관 기간. 전문 규격 10분
  * @param corporations   기업 ID별 최저 모드와 그 기업의 서명 키 kid 목록
+ * @param transferApiHmac 이체 API로 넘기는 요청의 게이트웨이 서명 키(F2, ADR-0004)
  */
 @ConfigurationProperties("gateway")
 public record GatewayProperties(
         URI transferApiUrl,
         @DefaultValue("5m") Duration clockSkew,
         @DefaultValue("10m") Duration nonceTtl,
-        Map<Long, Corporation> corporations) {
+        Map<Long, Corporation> corporations,
+        TransferApiHmac transferApiHmac) {
 
     public GatewayProperties {
         corporations = corporations == null ? Map.of() : Map.copyOf(corporations);
@@ -42,6 +44,22 @@ public record GatewayProperties(
                 throw new IllegalArgumentException("floor 없음");
             }
             kids = kids == null ? Set.of() : Set.copyOf(kids);
+        }
+    }
+
+    /**
+     * 게이트웨이 서명 키. 이체 API에도 같은 키를 넣는다(이체 API는 키 ID로 키를 고른다).
+     * 비어 있거나 틀리면 시작하지 않는다(GatewayHmac.of).
+     *
+     * @param kid 키 ID. 영문 소문자, 숫자, -로 1~32자
+     * @param key 32바이트 이상 무작위 값의 base64
+     */
+    public record TransferApiHmac(String kid, String key) {
+
+        /** 키가 로그나 설정 출력에 찍히지 않게 한다(T9). */
+        @Override
+        public String toString() {
+            return "TransferApiHmac[kid=" + kid + "]";
         }
     }
 }
