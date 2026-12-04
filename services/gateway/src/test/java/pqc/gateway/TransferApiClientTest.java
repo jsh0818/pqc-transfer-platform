@@ -13,11 +13,15 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -28,6 +32,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import pqc.crypto.CryptoMode;
 
+@ExtendWith(OutputCaptureExtension.class)
 class TransferApiClientTest {
 
     final GatewayHmac hmac = GatewayHmacTest.hmac(Fixtures.CLOCK);
@@ -142,6 +147,72 @@ class TransferApiClientTest {
         GatewayException e = assertThrows(GatewayException.class, () -> client.forward(transfer));
         assertEquals(ResultCode.E9000, e.code());
         assertFalse(e.getMessage().contains("trace"), e.getMessage());
+    }
+
+    /**
+     * 4xx인데 result_code가 없으면 전문 규격의 오류가 아니다(#30 리뷰). Spring 기본 404 본문이 그대로 기업에 가지 않게 한다.
+     * 본문은 메시지에도, 원인 예외에도 남기지 않는다(Jackson 파싱 오류 메시지에는 본문 일부가 들어간다).
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "404 | {\"timestamp\":\"2026-12-03T10:00:00Z\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/v1/transfers\"}",
+            "405 | {\"status\":405,\"error\":\"Method Not Allowed\"}",
+            "400 | {\"result_code\":null,\"secret\":\"internal\"}",
+            "400 | {\"result_code\":1000,\"secret\":\"internal\"}",
+            "400 | {\"result_code\":\"\",\"secret\":\"internal\"}",
+            "400 | {\"result_code\":\"  \",\"secret\":\"internal\"}",
+            "400 | {\"result_code\":{\"secret\":\"internal\"}}",
+            "400 | [{\"result_code\":\"E1000\",\"secret\":\"internal\"}]",
+            "400 | {\"result_code\":\"E1000\",\"secret\":\"internal\"",
+            "400 | not json secret internal",
+            "400 | ''",
+    })
+    void 이체_API의_4xx에_result_code가_없으면_E9000(int status, String body) {
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andRespond(withStatus(HttpStatusCode.valueOf(status)).contentType(MediaType.APPLICATION_JSON).body(body));
+        GatewayException e = assertThrows(GatewayException.class, () -> client.forward(transfer));
+        assertEquals(ResultCode.E9000, e.code());
+        assertEquals("이체 API 4xx 응답에 result_code 없음: 상태 " + status, e.getMessage());
+        assertNull(e.getCause());
+    }
+
+    /**
+     * 2xx는 이체가 이미 접수됐다는 뜻이라 result_code가 없어도 E9000(실패)로 바꾸지 않는다.
+     * 실패로 답하면 기업이 새 idempotency_key로 다시 보내 이중 이체가 될 수 있다. 명세 위반은 경고 로그로 찾는다(본문은 남기지 않음).
+     */
+    @Test
+    void 이체_API의_2xx는_result_code가_없어도_그대로_돌려주고_경고를_남긴다(CapturedOutput output) {
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"transfer_id\":1,\"secret\":\"internal\"}"));
+        var response = client.forward(transfer);
+        assertEquals(201, response.getStatusCode().value());
+        assertEquals("{\"transfer_id\":1,\"secret\":\"internal\"}", response.getBody());
+        assertTrue(output.getOut().contains("이체 API 2xx 응답에 result_code 없음(그대로 넘김): 상태 201"), output.getOut());
+        assertFalse(output.getAll().contains("internal"), output.getAll());
+    }
+
+    @Test
+    void 이체_API의_2xx에_result_code가_있으면_경고하지_않는다(CapturedOutput output) {
+        server.expect(requestTo("http://transfer-api:8081/v1/transfers"))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"result_code\":\"0000\"}"));
+        client.forward(transfer);
+        assertFalse(output.getAll().contains("result_code 없음"), output.getAll());
+    }
+
+    /** TRANSFER_API_URL 끝의 /는 받으므로(TransferApiUrlTest), 실제 경로가 //v1/transfers가 되지 않는지 본다. */
+    @Test
+    void 주소_끝에_슬래시가_있어도_경로는_v1_transfers() {
+        RestClient.Builder builder = RestClient.builder()
+                .baseUrl(TransferApiClient.baseUrl(URI.create("http://transfer-api:8081/")));
+        MockRestServiceServer slash = MockRestServiceServer.bindTo(builder).build();
+        slash.expect(request -> assertEquals("/v1/transfers", request.getURI().getRawPath()))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"result_code\":\"0000\"}"));
+        var response = TransferApiClient.rest(builder.build(), hmac).forward(transfer);
+        assertEquals(201, response.getStatusCode().value());
+        slash.verify();
     }
 
     @Test

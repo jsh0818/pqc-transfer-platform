@@ -14,7 +14,7 @@ server:
   port: 8080                          # docs/infra/network.md F1: 게이트웨이는 8080
 
 gateway:
-  transfer-api-url: ${TRANSFER_API_URL:http://localhost:8081}   # F2. 경로는 붙이지 않는다(게이트웨이 서명에 경로가 들어감)
+  transfer-api-url: ${TRANSFER_API_URL:http://localhost:8081}   # F2. 경로·쿼리를 붙이면 시작하지 않는다(게이트웨이 서명에 경로가 들어감)
   # F2 게이트웨이 서명(ADR-0004). 이체 API와 같은 키를 쓴다. 환경변수가 없으면 시작하지 않는다 (T9)
   # 기본값을 빈 값으로 둔다. 기본값이 없으면 Spring이 "${...}" 글자를 그대로 값으로 넣어서 "설정 없음"이 아니라 다른 오류로 보인다
   transfer-api-hmac:
