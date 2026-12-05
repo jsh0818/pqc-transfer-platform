@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest import mock
 
 from scanner import core
-from scanner.core import (Report, ScannerError, _first_argument, _string_literal_value, family_of, parse, rules_sha256,
+from scanner.core import (Report, ScannerError, _first_argument, _string_literal_value, class_algorithm, family_of, parse,
+                          rules_sha256,
                           run_semgrep, to_finding)
 
 
@@ -37,13 +38,16 @@ class FamilyTest(unittest.TestCase):
             "XDH": "ECC", "EdDSA": "ECC", "SHA256withPLAIN-ECDSA": "ECC",
             "DSA": "DSA", "SHA256withDSA": "DSA",
             "DH": "DH", "DiffieHellman": "DH",
+            # TLS 1.2 이하 암호 스위트는 키 교환으로 분류
+            "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384": "ECC", "TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA": "ECC",
+            "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256": "DH", "TLS_RSA_WITH_AES_128_CBC_SHA": "RSA",
         }
         for alg, family in cases.items():
             with self.subTest(alg=alg):
                 self.assertEqual(family, family_of(alg))
 
     def test_양자내성·대칭키는_계열_없음(self):
-        for alg in ["ML-DSA", "ML-KEM", "SLH-DSA", "AES/GCM/NoPadding", "SHA-256", None, ""]:
+        for alg in ["ML-DSA", "ML-KEM", "SLH-DSA", "AES/GCM/NoPadding", "SHA-256", "TLS_AES_256_GCM_SHA384", None, ""]:
             with self.subTest(alg=alg):
                 self.assertIsNone(family_of(alg))
 
@@ -218,6 +222,42 @@ class SourceTest(unittest.TestCase):
         f = to_finding(self.logged_out("rsa-bouncycastle", 2, "Bouncy Castle RSA 사용 발견 (org.bouncycastle.crypto.engines.RSAEngine)"))
         self.assertEqual(("RSAEngine", "RSA", "RSA"), (f.api, f.algorithm, f.family))
 
+    def test_Bouncy_Castle_타원곡선_서명기는_ML_DSA(self):
+        self.path.write_text('class A { void f() {\n  new ECDSASigner();\n} }\n', encoding="utf-8")
+        f = to_finding(self.logged_out("classical-pubkey-bouncycastle", 2, "타원곡선·DSA·DH 사용 발견 (ECDSASigner) - 취약"))
+        self.assertEqual(("ECDSASigner", "ECDSA", "ECC", ["ML-DSA"]), (f.api, f.algorithm, f.family, f.replacement))
+
+    def test_형_변환의_키_형식은_메시지에서_읽음(self):
+        self.path.write_text('class A { void f(C c) {\n  RSAPublicKey k = (RSAPublicKey) c.getPublicKey();\n} }\n', encoding="utf-8")
+        r = self.logged_out("classical-key-type", 2, "취약한 키 사용 발견 (java.security.interfaces.RSAPublicKey). 키 저장소")
+        f = to_finding(r)
+        self.assertEqual(("RSAPublicKey", "RSA", "RSA"), (f.api, f.algorithm, f.family))
+
+    def test_인증서_서명_빌더는_생성자_인자가_알고리즘(self):
+        self.path.write_text('class A { void f() {\n  new JcaContentSignerBuilder("SHA256withECDSA");\n} }\n', encoding="utf-8")
+        f = to_finding(self.logged_out("classical-pubkey-jca", 2, "공개키 암호 발견 (SHA256withECDSA). 서명"))
+        self.assertEqual(("JcaContentSignerBuilder", "SHA256withECDSA", "ECC", ["ML-DSA"]),
+                         (f.api, f.algorithm, f.family, f.replacement))
+
+    def test_TLS_스위트(self):
+        self.path.write_text('class A { void f(S s) {\n  s.setEnabledCipherSuites(new String[] {"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"});\n} }\n',
+                             encoding="utf-8")
+        text = self.path.read_text(encoding="utf-8")
+        start = text.index('"TLS_')
+        r = self.logged_out("tls-classical-cipher-suite", 2, "TLS 암호 스위트 (TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384). TLS 1.3")
+        r["start"]["offset"], r["end"]["offset"] = start, text.index('"}') + 1
+        r["extra"]["metadata"] = {"replacement": ["ML-KEM", "ML-DSA"]}
+        f = to_finding(r)
+        self.assertEqual(("TLS", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "ECC", ["ML-KEM", "ML-DSA"]),
+                         (f.api, f.algorithm, f.family, f.replacement))
+
+    def test_키_저장소_REVIEW(self):
+        self.path.write_text('class A { void f() {\n  java.security.KeyStore.getInstance("PKCS12");\n} }\n', encoding="utf-8")
+        r = self.logged_out("keystore-cert-review", 2, "키 저장소·인증서를 읽음 (\"PKCS12\") - 안에 든")
+        r["extra"]["severity"] = "WARNING"
+        f = to_finding(r)
+        self.assertEqual(("REVIEW", '"PKCS12"', "KeyStore", []), (f.label, f.expression, f.api, f.replacement))
+
     def test_REVIEW의_식을_코드에서_읽음(self):
         self.path.write_text('class A { void f() {\n  javax.crypto.Cipher.getInstance(cfg.get("alg", "x"));\n} }\n', encoding="utf-8")
         r = self.logged_out("dynamic-crypto-alg", 2, "알고리즘(cfg.get(\"alg\", \"x\"))이 실행 중에 정해져")
@@ -231,6 +271,27 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(('Cipher.getInstance("RSA");', True, "Cipher"), (f.code, f.suppressed, f.api))
         r["extra"]["lines"] = "requires login"
         self.assertEqual("", to_finding(r).code)
+
+
+class ClassAlgorithmTest(unittest.TestCase):
+    def test_클래스_이름_앞부분이_알고리즘(self):
+        cases = {
+            "RSADigestSigner": "RSA", "org.bouncycastle.crypto.engines.RSAEngine": "RSA",
+            "ECKeyPairGenerator": "EC", "ECDSASigner": "ECDSA", "ECDHBasicAgreement": "ECDH", "ECDHCBasicAgreement": "ECDHC",
+            "ECMQVBasicAgreement": "ECMQV", "Ed25519Signer": "Ed25519", "X448Agreement": "X448",
+            "DSASigner": "DSA", "DHBasicAgreement": "DH",
+            "java.security.interfaces.RSAPublicKey": "RSA", "ECPrivateKey": "EC", "XECPublicKey": "XDH",
+            "EdECPrivateKey": "EdDSA", "ECGenParameterSpec": "EC", "DHParameterSpec": "DH",
+        }
+        for name, alg in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(alg, class_algorithm(name))
+                self.assertIsNotNone(family_of(alg))
+
+    def test_모르는_클래스는_None(self):
+        for name in ["MLDSASigner", "SHA256Digest", "SecretKeySpec", None, ""]:
+            with self.subTest(name=name):
+                self.assertIsNone(class_algorithm(name))
 
 
 class ArgumentTest(unittest.TestCase):

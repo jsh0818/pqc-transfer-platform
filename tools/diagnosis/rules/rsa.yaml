@@ -9,6 +9,8 @@ rules:
           - pattern: java.security.KeyFactory.getInstance("$ALG", ...)
           - pattern: java.security.Signature.getInstance("$ALG", ...)
           - pattern: javax.crypto.Cipher.getInstance("$ALG", ...)
+          # 인증서·CSR에 서명할 때(Bouncy Castle PKIX). 알고리즘 이름이 생성자 인자로 들어간다
+          - pattern: new org.bouncycastle.operator.jcajce.JcaContentSignerBuilder("$ALG", ...)
       - metavariable-regex:
           metavariable: $ALG
           # RSA, RSASSA-PSS, RSA/ECB/..., SHA256withRSA, SHA256withRSA/PSS 등
@@ -24,12 +26,14 @@ rules:
       replacement: [ML-DSA, ML-KEM]
 
   # Bouncy Castle 저수준 API로 RSA를 쓰는 곳
+  # 키 생성·엔진뿐 아니라 서명기(RSADigestSigner), 키 값(RSAKeyParameters), RSA-KEM까지.
+  # PSSSigner·OAEPEncoding처럼 다른 엔진을 감싸는 클래스는 안에 든 RSAEngine에서 잡힌다
   - id: rsa-bouncycastle
     patterns:
       - pattern: new $CLASS(...)
       - metavariable-regex:
           metavariable: $CLASS
-          regex: ^(org\.bouncycastle\..*\.)?RSA(KeyPairGenerator|Engine|BlindedEngine|KeyGenerationParameters)$
+          regex: ^(org\.bouncycastle\..*\.)?RSA(KeyPairGenerator|Engine|BlindedEngine|CoreEngine|BlindingEngine|BlindingFactorGenerator|KeyGenerationParameters|DigestSigner|KeyParameters|PrivateCrtKeyParameters|KEMGenerator|KEMExtractor)$
     message: Bouncy Castle RSA 사용 발견 ($CLASS) - 양자컴퓨터에 취약. ML-DSA(서명) 또는 ML-KEM(키 전달)으로 전환할 것
     languages: [java]
     severity: ERROR

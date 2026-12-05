@@ -31,7 +31,9 @@ def format_text(report: Report) -> str:
         tag = "의도됨" if f.suppressed else f.label
         where = f"{f.file}:{f.line}"
         api = f" ({f.api})" if f.api else ""
-        if f.label == "REVIEW":
+        if f.label == "REVIEW" and f.rule_id == "keystore-cert-review":
+            what = f"키 종류가 저장소·인증서 파일에 달려 있음: {f.expression}{api}"
+        elif f.label == "REVIEW":
             what = f"알고리즘이 실행 중에 정해짐: {f.expression}{api}"
         else:
             what = f"{f.algorithm or '?'}{api}"

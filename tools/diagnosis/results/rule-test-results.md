@@ -127,3 +127,43 @@
 ## 앞으로
 
 - 케이스를 추가할 때는 표를 세지 않고 `ruleid` 주석만 달고 스크립트를 돌린다
+
+---
+
+# 미시험 영역 시험과 규칙 확대 (2026-12-05)
+
+"남은 과제"에 적어 둔 네 영역(Bouncy Castle EC/DSA 저수준 클래스, 목록에 없던 BC RSA 클래스, KeyStore·X.509 인증서 속 키, TLS 암호 스위트)을 시험 케이스 30개(case29~58)로 만들었다.
+도구는 Semgrep 1.186.0, 실행은 `tools/diagnosis/run-tests.sh`.
+
+## 바꾸기 전 규칙으로 돌린 결과
+
+걸려야 하는 케이스 24개(줄 25개) 중 **23개 놓침**, 1개만 탐지(43번, 안쪽의 `RSAEngine`이 이미 목록에 있었음). 안전한 케이스 6개(38, 39, 52, 53, 57, 58)는 오탐 없음.
+
+## 바꾼 내용
+
+| 고친 점 | 방법 | 해결된 번호 |
+|---|---|---|
+| BC 타원곡선·DSA·DH 저수준 클래스 | 새 규칙 `classical-pubkey-bouncycastle`(`ecc-dsa-dh.yaml`). `ECDSASigner`, `ECDHBasicAgreement`, `Ed25519Signer`, `X25519Agreement`, `DSASigner`, `DHBasicAgreement`, 키 생성기·키 값 클래스 등. 클래스 이름 전체를 맞춰 `MLDSASigner`는 안 걸림 | 29~37 |
+| 목록에 없던 BC RSA 클래스 | `rsa-bouncycastle` 목록에 `RSADigestSigner`, `RSAKeyParameters`, `RSAPrivateCrtKeyParameters`, `RSACoreEngine`, `RSABlindingEngine`, `RSAKEMGenerator/Extractor` 등 추가 | 40~42 |
+| 인증서·CSR 서명 | `rsa-jca`, `classical-pubkey-jca`에 `new JcaContentSignerBuilder("$ALG")` 추가 | 50, 51 |
+| 키 저장소·인증서 속 키 | 새 규칙 `classical-key-type`(`key-material.yaml`): RSA·EC·DSA·DH·XEC·EdEC 키로 형 변환하거나 `instanceof`로 확인하는 곳, RSA·EC·DSA·DH KeySpec을 만드는 곳 | 46~49 |
+| 키 저장소·인증서를 여는 곳 | 새 규칙 `keystore-cert-review`(WARNING): `KeyStore.getInstance`, `CertificateFactory.getInstance`. 키 종류는 파일에 달려 있어 확인 필요로만 표시 | 44, 45 |
+| TLS 암호 스위트 | 새 규칙 `tls-classical-cipher-suite`(`tls.yaml`): 이름에 RSA·DSS·ECDSA·(EC)DH(E)가 든 TLS 1.2 이하 스위트 문자열. 상수 배열도 잡고, 화면·로그 출력은 뺌. TLS 1.3 스위트는 안 걸림 | 54~56 |
+
+참고: Semgrep에서 `($TYPE $E)`는 형 변환이 아니라 "그 형인 모든 식"을 맞춘다(변수를 쓸 때마다 걸림). 형 변환은 `($TYPE) $E`로 적어야 한다.
+
+스캐너(`scanner/core.py`)도 맞췄다. 클래스·키 형식 이름 앞부분으로 알고리즘을 정하고(`ECDSASigner` → ECDSA, `XECPublicKey` → XDH), TLS 스위트는 키 교환으로 계열을 정하며(`TLS_ECDHE_RSA_...` → ECC), `...Signer`는 ML-DSA, `...Agreement`·`...Engine`은 ML-KEM을 제안한다.
+
+## 결과
+
+- 58개 모두 기대대로 나옴. 규칙 8개 통과, 스캐너 시험 52개 통과
+- 기대 결과: ERROR 41줄(`rsa-jca` 12, `rsa-bouncycastle` 5, `classical-pubkey-jca` 7, `classical-pubkey-bouncycastle` 9, `classical-key-type` 4, `tls-classical-cipher-suite` 4), WARNING 4줄(`dynamic-crypto-alg` 2, `keystore-cert-review` 2), 의도됨 1줄, 나머지는 안 잡음
+- 계열: RSA 20, ECC 15, DSA 3, DH 3
+- 시험이 틀린 규칙을 잡는지 확인: `rsa-bouncycastle`에서 `DigestSigner`를 빼면 실패
+- 저장소 전체(`scan.py .`)를 다시 돌려도 운영 코드(libs, services)의 결과는 바뀌기 전과 같음(의도됨 4건, REVIEW 2건은 poc-bc-check)
+
+## 남은 과제
+
+- 설정 파일: `application.yml`의 `server.ssl.ciphers`, `server.ssl.key-store-type`, `jdk.tls.namedGroups` 같은 값은 Java 규칙으로 못 본다(YAML·properties 규칙 필요)
+- TLS 프로토콜 고정(`SSLContext.getInstance("TLSv1.2")`)과 TLS 1.3 키 교환 그룹(X25519MLKEM768 사용 여부)은 아직 안 봄
+- 키 저장소·인증서 파일 자체의 키 종류는 코드 밖이라 `keytool`·`openssl`로 따로 확인해야 함

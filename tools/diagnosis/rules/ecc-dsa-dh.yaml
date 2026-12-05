@@ -10,6 +10,7 @@ rules:
           - pattern: java.security.Signature.getInstance("$ALG", ...)
           - pattern: javax.crypto.KeyAgreement.getInstance("$ALG", ...)
           - pattern: javax.crypto.Cipher.getInstance("$ALG", ...)
+          - pattern: new org.bouncycastle.operator.jcajce.JcaContentSignerBuilder("$ALG", ...)
       - metavariable-regex:
           metavariable: $ALG
           # ML-DSA, SLH-DSA 같은 양자내성암호는 제외 (앞에 ML-/SLH-가 붙음)
@@ -18,6 +19,23 @@ rules:
       양자컴퓨터에 취약한 공개키 암호 발견 ($ALG).
       서명(ECDSA, EdDSA, DSA)은 ML-DSA로, 키 교환(ECDH, X25519, DH)은 ML-KEM으로 전환할 것.
       HYBRID 모드에서 일부러 함께 쓰는 고전 알고리즘이라면 해당 줄에 `// nosemgrep: classical-pubkey-jca`를 단다
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: quantum-vulnerable
+      replacement: [ML-DSA, ML-KEM]
+
+  # Bouncy Castle 저수준 API로 타원곡선·DSA·DH를 쓰는 곳 (RSA는 rsa-bouncycastle)
+  # 클래스 이름 전체를 맞추므로 MLDSASigner 같은 양자내성 클래스는 걸리지 않는다
+  - id: classical-pubkey-bouncycastle
+    patterns:
+      - pattern: new $CLASS(...)
+      - metavariable-regex:
+          metavariable: $CLASS
+          regex: ^(org\.bouncycastle\..*\.)?(EC(KeyPairGenerator|DSASigner|NRSigner|GOST3410Signer|DHBasicAgreement|DHCBasicAgreement|DHCUnifiedAgreement|MQVBasicAgreement|KeyGenerationParameters|PrivateKeyParameters|PublicKeyParameters|IESKeyEncapsulation)|DSA(Signer|KeyPairGenerator|ParametersGenerator|KeyGenerationParameters|PrivateKeyParameters|PublicKeyParameters)|DH(BasicAgreement|Agreement|KeyPairGenerator|BasicKeyPairGenerator|ParametersGenerator|KeyGenerationParameters|PrivateKeyParameters|PublicKeyParameters)|(Ed25519|Ed448)(Signer|ctxSigner|phSigner|KeyPairGenerator|PrivateKeyParameters|PublicKeyParameters)|(X25519|X448)(Agreement|KeyPairGenerator|PrivateKeyParameters|PublicKeyParameters))$
+    message: >-
+      Bouncy Castle 타원곡선·DSA·DH 사용 발견 ($CLASS) - 양자컴퓨터에 취약.
+      서명(Signer)은 ML-DSA로, 키 교환(Agreement)은 ML-KEM으로 전환할 것
     languages: [java]
     severity: ERROR
     metadata:

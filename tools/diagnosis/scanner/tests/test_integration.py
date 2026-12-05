@@ -59,7 +59,7 @@ class CasesTest(unittest.TestCase):
 
     def test_주석의_정답과_같음(self):
         expected, intended = expected_from_annotations()
-        self.assertEqual(20, len(expected))
+        self.assertEqual(45, len(expected))
         self.assertEqual(1, len(intended))
         active = {(f.line, f.rule_id) for f in self.report.findings if not f.suppressed}
         suppressed = {(f.line, f.rule_id) for f in self.report.findings if f.suppressed}
@@ -68,8 +68,8 @@ class CasesTest(unittest.TestCase):
 
     def test_요약_수치(self):
         s = self.report.summary()
-        self.assertEqual({"REVIEW": 2, "VULNERABLE": 18}, s["by_label"])
-        self.assertEqual({"DH": 1, "DSA": 1, "ECC": 4, "RSA": 12}, s["by_family"])
+        self.assertEqual({"REVIEW": 4, "VULNERABLE": 41}, s["by_label"])
+        self.assertEqual({"DH": 3, "DSA": 3, "ECC": 15, "RSA": 20}, s["by_family"])
         self.assertEqual(1, s["suppressed"])
         self.assertEqual(0, s["errors"])
         self.assertEqual(1, s["files_scanned"])
@@ -106,7 +106,10 @@ class CliTest(unittest.TestCase):
                 "import javax.crypto.Cipher;\nclass Safe { void f() throws Exception {\n"
                 "  Cipher.getInstance(\"AES/GCM/NoPadding\");\n"
                 "  java.security.Signature.getInstance(\"ML-DSA\", \"BC\");\n"
-                "  System.out.println(\"RSA\");\n} }\n",
+                "  System.out.println(\"RSA\");\n"
+                "  new org.bouncycastle.pqc.crypto.mldsa.MLDSASigner();\n"
+                "  new org.bouncycastle.operator.jcajce.JcaContentSignerBuilder(\"ML-DSA-65\");\n"
+                "  String[] s = {\"TLS_AES_256_GCM_SHA384\"};\n} }\n",
                 encoding="utf-8",
             )
             r = self.run_cli(d, "--fail-on", "review", "--format", "json")
@@ -119,7 +122,7 @@ class CliTest(unittest.TestCase):
             r = self.run_cli(str(CASES.parent), "--format", "json", "-o", str(out))
             self.assertEqual(0, r.returncode, r.stderr)
             data = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(18, data["summary"]["by_label"]["VULNERABLE"])
+            self.assertEqual(41, data["summary"]["by_label"]["VULNERABLE"])
             self.assertEqual("Cases.java", data["findings"][0]["file"])
 
 

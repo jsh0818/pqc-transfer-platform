@@ -1,6 +1,7 @@
 # 진단 스캐너 v1
 
 Java 코드에서 양자컴퓨터에 취약한 공개키 암호(RSA, 타원곡선, DSA, DH)를 쓰는 위치를 찾는다.
+JCA(`getInstance`)와 Bouncy Castle 저수준 클래스, 키 형식(형 변환·KeySpec), 인증서 서명(`JcaContentSignerBuilder`), TLS 암호 스위트 이름까지 본다.
 규칙은 `tools/diagnosis/rules/`의 Semgrep 규칙을 그대로 쓰고, 결과를 데이터셋 라벨과 같은 기준으로 정리한다.
 
 ## 실행
@@ -26,15 +27,20 @@ python3 tools/diagnosis/scan.py <폴더> --fail-on vulnerable           # 취약
 
 ```
 대상: tools/diagnosis/samples
-파일 1개 검사 · Semgrep 1.186.0 · 규칙 6293bfda35bf
-VULNERABLE 18 · REVIEW 2 · 의도됨(nosemgrep) 1 · 오류 0
-계열: DH 1, DSA 1, ECC 4, RSA 12
+파일 1개 검사 · Semgrep 1.186.0 · 규칙 3790469f1ee0
+VULNERABLE 41 · REVIEW 4 · 의도됨(nosemgrep) 1 · 오류 0
+계열: DH 3, DSA 3, ECC 15, RSA 20
 
-[VULNERABLE] Cases.java:24  RSA (KeyPairGenerator) → ML-DSA, ML-KEM
-[REVIEW] Cases.java:80  알고리즘이 실행 중에 정해짐: alg (KeyPairGenerator)
-[VULNERABLE] Cases.java:92  SHA256withRSA (Signature) → ML-DSA
-[VULNERABLE] Cases.java:140  ECDH (KeyAgreement) → ML-KEM
-[의도됨] Cases.java:186  SHA256withRSA (Signature) → ML-DSA
+[VULNERABLE] Cases.java:50  RSA (KeyPairGenerator) → ML-DSA, ML-KEM
+[REVIEW] Cases.java:106  알고리즘이 실행 중에 정해짐: alg (KeyPairGenerator)
+[VULNERABLE] Cases.java:118  SHA256withRSA (Signature) → ML-DSA
+[의도됨] Cases.java:212  SHA256withRSA (Signature) → ML-DSA
+[VULNERABLE] Cases.java:226  ECDSA (ECDSASigner) → ML-DSA
+[VULNERABLE] Cases.java:305  RSA (RSAEngine) → ML-KEM
+[REVIEW] Cases.java:319  키 종류가 저장소·인증서 파일에 달려 있음: "X.509" (CertificateFactory)
+[VULNERABLE] Cases.java:325  RSA (RSAPublicKey) → ML-DSA, ML-KEM
+[VULNERABLE] Cases.java:349  SHA256withRSA (JcaContentSignerBuilder) → ML-DSA
+[VULNERABLE] Cases.java:373  TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 (TLS) → ML-KEM, ML-DSA
 ...
 ```
 
@@ -46,12 +52,12 @@ VULNERABLE 18 · REVIEW 2 · 의도됨(nosemgrep) 1 · 오류 0
 | --- | --- |
 | `file`, `line`, `end_line` | 위치. 경로는 검사 대상 폴더 기준 |
 | `rule_id` | 걸린 규칙 |
-| `label` | `VULNERABLE`(규칙 ERROR) 또는 `REVIEW`(규칙 WARNING, 알고리즘이 실행 중에 정해짐) |
-| `algorithm` | 코드에 적힌 알고리즘 이름(`RSA/ECB/PKCS1Padding`, `SHA256withECDSA` 등). 상수를 이어 붙인 경우도 합친 이름이 나온다. REVIEW면 `null` |
-| `family` | `RSA`, `ECC`(EC·ECDSA·ECDH·EdDSA·X25519 등), `DSA`, `DH` |
-| `api` | `Signature`, `Cipher`, `KeyAgreement`, `KeyPairGenerator`, `KeyFactory`, 또는 Bouncy Castle 클래스 이름 |
-| `expression` | REVIEW일 때 알고리즘을 정하는 식(예: `algFromRequest`) |
-| `replacement` | 바꿀 알고리즘. 서명(`Signature`)은 ML-DSA, 키 교환·암호화(`KeyAgreement`, `Cipher`)는 ML-KEM, 용도를 알 수 없는 키 생성은 둘 다. REVIEW는 비어 있음 |
+| `label` | `VULNERABLE`(규칙 ERROR) 또는 `REVIEW`(규칙 WARNING, 알고리즘이 실행 중에 정해지거나 키 저장소·인증서 파일에 달려 있음) |
+| `algorithm` | 코드에 적힌 알고리즘 이름(`RSA/ECB/PKCS1Padding`, `SHA256withECDSA`, TLS 스위트 이름 등). 상수를 이어 붙인 경우도 합친 이름이 나온다. Bouncy Castle 클래스·키 형식이면 클래스 이름 앞부분(`ECDSASigner` → `ECDSA`, `RSAPublicKey` → `RSA`). REVIEW면 `null` |
+| `family` | `RSA`, `ECC`(EC·ECDSA·ECDH·EdDSA·X25519 등), `DSA`, `DH`. TLS 스위트는 키 교환 기준(`TLS_ECDHE_RSA_...` → `ECC`) |
+| `api` | `Signature`, `Cipher`, `KeyAgreement`, `KeyPairGenerator`, `KeyFactory`, `KeyStore`, `CertificateFactory`, `JcaContentSignerBuilder`, `TLS`, 또는 Bouncy Castle 클래스·키 형식 이름 |
+| `expression` | REVIEW일 때 알고리즘을 정하는 식(예: `algFromRequest`), 키 저장소·인증서면 형식(예: `"PKCS12"`) |
+| `replacement` | 바꿀 알고리즘. 서명(`Signature`, `JcaContentSignerBuilder`, Bouncy Castle `...Signer`)은 ML-DSA, Bouncy Castle `...Agreement`·`...Engine`은 ML-KEM, 키 교환·암호화(`KeyAgreement`, `Cipher`)는 ML-KEM, 용도를 알 수 없는 키 생성은 둘 다. REVIEW는 비어 있음 |
 | `suppressed` | `nosemgrep`으로 의도된 사용이라고 표시됨(HYBRID의 RSA 등). 암호 자산 목록에는 남기고 `--fail-on` 판정에서는 뺀다 |
 | `code`, `message` | 해당 줄, 규칙 메시지 |
 
@@ -63,7 +69,7 @@ VULNERABLE 18 · REVIEW 2 · 의도됨(nosemgrep) 1 · 오류 0
 tools/diagnosis/run-tests.sh
 ```
 
-규칙 시험(`semgrep --test`)에 이어 스캐너 시험(`scanner/tests`, unittest 45개)을 돌린다. 통합 시험은 `Cases.java`의 `ruleid`·`nosemgrep` 주석을 정답으로 읽어 스캐너 결과와 비교한다. semgrep이 없으면 통합 시험만 건너뛴다.
+규칙 시험(`semgrep --test`)에 이어 스캐너 시험(`scanner/tests`, unittest 52개)을 돌린다. 통합 시험은 `Cases.java`의 `ruleid`·`nosemgrep` 주석을 정답으로 읽어 스캐너 결과와 비교한다. semgrep이 없으면 통합 시험만 건너뛴다.
 
 ## Semgrep 로그인과 무관하게 같은 결과
 
@@ -77,7 +83,9 @@ Semgrep 1.186.0은 로그인하지 않으면(CI 등) JSON 결과의 `extra.lines
 
 ## 범위와 한계
 
-- v1은 Java만 검사한다. 규칙에 없는 API(KeyStore, X.509 인증서 속 키, TLS 설정 등)는 찾지 못한다.
+- v1은 Java만 검사한다. 설정 파일(`application.yml`의 `server.ssl.ciphers`, `jdk.tls.namedGroups` 등)과 키 저장소·인증서 파일 자체는 보지 않는다.
+- 키 저장소·인증서를 여는 곳은 REVIEW로만 표시한다. 안의 키가 RSA·타원곡선인지는 코드가 그 키를 형 변환하거나 `instanceof`로 확인할 때만 VULNERABLE로 나온다.
+- TLS는 1.2 이하 스위트 이름만 본다. `SSLContext.getInstance("TLSv1.2")` 같은 프로토콜 고정이나 TLS 1.3의 키 교환 그룹(named group)은 아직 보지 않는다.
 - REVIEW는 값의 출처를 사람이 확인해야 한다. 설정 파일 추적과 AI 판정은 W4 이후 작업이다.
 - 위험도 점수와 CBOM(암호 자산 목록) 출력은 W6에 추가한다.
 - 구문이 깨진 Java 파일은 Semgrep이 오류 없이 넘어갈 수 있다. 이 경우 "검사했지만 결과 없음"으로 나오므로, 결과가 0건인데 이상하면 컴파일되는지 먼저 확인한다.

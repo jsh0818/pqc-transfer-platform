@@ -23,6 +23,10 @@ LABEL_BY_SEVERITY = {"ERROR": "VULNERABLE", "WARNING": "REVIEW"}
 
 # 알고리즘 이름 → 계열. 위에서부터 먼저 맞는 것을 쓴다.
 _FAMILY_PATTERNS = [
+    # TLS 1.2 이하 암호 스위트: 키 교환 알고리즘으로 정한다(TLS_ECDHE_RSA_... → ECC)
+    ("ECC", re.compile(r"^(TLS|SSL)_ECDHE?_")),
+    ("DH", re.compile(r"^(TLS|SSL)_DHE?_")),
+    ("RSA", re.compile(r"^(TLS|SSL)_RSA_")),
     ("RSA", re.compile(r"(?i)^(RSA.*|.*WITHRSA.*)$")),
     ("ECC", re.compile(r"(?i)^(EC|ECDSA|ECDH|ECDHC|ECMQV|ECIES|EdDSA|Ed25519|Ed448|XDH|X25519|X448|.*with(ECDSA|PLAIN-ECDSA))$")),
     ("DSA", re.compile(r"(?i)^(DSA|.*withDSA)$")),
@@ -34,9 +38,27 @@ _REPLACEMENT_BY_API = {
     "Signature": ["ML-DSA"],
     "KeyAgreement": ["ML-KEM"],
     "Cipher": ["ML-KEM"],
+    "JcaContentSignerBuilder": ["ML-DSA"],  # 인증서·CSR 서명
 }
 
-_API_PATTERN = re.compile(r"\b(KeyPairGenerator|KeyFactory|Signature|KeyAgreement|Cipher)\s*\.\s*getInstance\b")
+# Bouncy Castle 클래스 이름 끝으로 용도를 안다(ECDSASigner → 서명, X25519Agreement → 키 교환, RSAEngine → 암호화)
+_REPLACEMENT_BY_CLASS_SUFFIX = [
+    (re.compile(r"Signer$"), ["ML-DSA"]),
+    (re.compile(r"(Agreement|Engine|KEMGenerator|KEMExtractor|KeyEncapsulation)$"), ["ML-KEM"]),
+]
+
+# 클래스 이름(Bouncy Castle 클래스, 키 형식, KeySpec) 앞부분 → 알고리즘. 위에서부터 먼저 맞는 것을 쓴다.
+_CLASS_ALGORITHMS = [
+    ("RSA", "RSA"), ("ECDSA", "ECDSA"), ("ECDHC", "ECDHC"), ("ECDH", "ECDH"), ("ECMQV", "ECMQV"),
+    ("ECIES", "ECIES"), ("EdEC", "EdDSA"), ("Ed25519", "Ed25519"), ("Ed448", "Ed448"), ("XEC", "XDH"),
+    ("X25519", "X25519"), ("X448", "X448"), ("EC", "EC"), ("DSA", "DSA"), ("DH", "DH"),
+]
+
+# 알고리즘을 클래스 이름으로 판단하는 규칙
+_CLASS_RULES = {"rsa-bouncycastle", "classical-pubkey-bouncycastle", "classical-key-type"}
+
+_API_PATTERN = re.compile(r"\b(KeyPairGenerator|KeyFactory|Signature|KeyAgreement|Cipher|KeyStore|CertificateFactory)\s*\.\s*getInstance\b")
+_TLS_SUITE_PATTERN = re.compile(r"^(TLS|SSL)_\w+_WITH_\w+$")
 
 
 @dataclass
@@ -108,6 +130,26 @@ def family_of(algorithm: str | None) -> str | None:
         if pattern.match(algorithm):
             return family
     return None
+
+
+def class_algorithm(class_name: str | None) -> str | None:
+    """`ECDSASigner` → `ECDSA`, `java.security.interfaces.RSAPublicKey` → `RSA`. 모르는 이름이면 None."""
+    if not class_name:
+        return None
+    short = class_name.split(".")[-1]
+    for prefix, algorithm in _CLASS_ALGORITHMS:
+        if short.startswith(prefix):
+            return algorithm
+    return None
+
+
+def _replacement(api: str | None, default: list[str]) -> list[str]:
+    if api in _REPLACEMENT_BY_API:
+        return _REPLACEMENT_BY_API[api]
+    for pattern, replacement in _REPLACEMENT_BY_CLASS_SUFFIX:
+        if api and pattern.search(api):
+            return replacement
+    return default
 
 
 def rules_sha256(rules_dir: Path = RULES_DIR) -> str:
@@ -249,14 +291,21 @@ def to_finding(result: dict, base: Path | None = None, source_cache: dict | None
     expression = None
     api_match = _API_PATTERN.search(matched) or _API_PATTERN.search(code)
     api = api_match.group(1) if api_match else None
-    if bc_class is not None:
-        # Bouncy Castle 저수준 클래스: 클래스 이름 앞부분이 알고리즘
-        api = bc_class.split(".")[-1]
-        algorithm = "RSA" if api.upper().startswith("RSA") else None
+    if rule_id in _CLASS_RULES:
+        # Bouncy Castle 저수준 클래스·키 형식·KeySpec: 클래스 이름 앞부분이 알고리즘.
+        # new가 아닌 형 변환·instanceof는 Semgrep이 메시지에 채운 형 이름을 쓴다
+        class_name = bc_class or (message_value if have_source else _metavar(result, "$TYPE"))
+        api = class_name.split(".")[-1] if class_name else None
+        algorithm = class_algorithm(class_name)
     elif label == "REVIEW":
         expression = review_expression
     else:
+        if bc_class is not None:
+            # new JcaContentSignerBuilder("SHA256withRSA")처럼 생성자 인자가 알고리즘
+            api = bc_class.split(".")[-1]
         algorithm = algorithm_value
+        if algorithm and _TLS_SUITE_PATTERN.match(algorithm):
+            api = "TLS"
 
     path = Path(result["path"])
     if base is not None:
@@ -276,8 +325,8 @@ def to_finding(result: dict, base: Path | None = None, source_cache: dict | None
         api=api,
         expression=expression,
         # REVIEW는 알고리즘을 아직 모르므로 대체 알고리즘을 제안하지 않는다
-        replacement=[] if label == "REVIEW" else _REPLACEMENT_BY_API.get(
-            api or "", list(extra.get("metadata", {}).get("replacement", []))),
+        replacement=[] if label == "REVIEW" else _replacement(
+            api, list(extra.get("metadata", {}).get("replacement", []))),
         suppressed=suppressed,
         code=code,
         message=message,

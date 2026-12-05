@@ -1,0 +1,41 @@
+rules:
+  # 키·인증서를 파일(KeyStore, X.509 인증서)에서 읽으면 알고리즘 이름이 코드에 안 나온다.
+  # 그래도 그 키를 RSA·타원곡선 키로 꺼내 쓰는 곳(형 변환, instanceof)이나
+  # 키 값·생성 파라미터를 직접 만드는 곳(KeySpec)에는 알고리즘이 드러나므로 여기서 잡는다
+  # (Semgrep의 `($TYPE $E)`는 형 변환이 아니라 그 형인 모든 식을 맞추므로 `($TYPE) $E`를 쓴다)
+  - id: classical-key-type
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: ($TYPE) $E
+              - pattern: $E instanceof $TYPE
+          - metavariable-regex:
+              metavariable: $TYPE
+              regex: ^((java\.security|javax\.crypto)\.interfaces\.)?(RSA(Public|Private|PrivateCrt|MultiPrimePrivateCrt)?Key|EC(Public|Private)?Key|DSA(Public|Private)?Key|DH(Public|Private)?Key|XEC(Public|Private)?Key|EdEC(Public|Private)?Key)$
+      - patterns:
+          - pattern: new $TYPE(...)
+          - metavariable-regex:
+              metavariable: $TYPE
+              regex: ^((java\.security|javax\.crypto)\.spec\.)?(RSA(Public|Private|PrivateCrt|MultiPrimePrivateCrt)KeySpec|RSAKeyGenParameterSpec|EC(Public|Private)KeySpec|ECGenParameterSpec|ECParameterSpec|DSA(Public|Private)KeySpec|DSAParameterSpec|DH(Public|Private)KeySpec|DHParameterSpec|DHGenParameterSpec|XEC(Public|Private)KeySpec|EdEC(Public|Private)KeySpec)$
+    message: >-
+      양자컴퓨터에 취약한 키 사용 발견 ($TYPE).
+      키 저장소·인증서의 키라면 ML-DSA(서명) 또는 ML-KEM(키 전달) 키와 인증서로 바꿀 것.
+      HYBRID 모드에서 일부러 쓰는 키라면 해당 줄에 `// nosemgrep: classical-key-type`을 단다
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: quantum-vulnerable
+      replacement: [ML-DSA, ML-KEM]
+
+  # 키 저장소·인증서를 여는 곳. 안에 든 키 종류는 파일에 달려 있어 규칙으로 판단할 수 없다
+  - id: keystore-cert-review
+    pattern-either:
+      - pattern: java.security.KeyStore.getInstance($ALG, ...)
+      - pattern: java.security.cert.CertificateFactory.getInstance($ALG, ...)
+    message: >-
+      키 저장소·인증서를 읽음 ($ALG) - 안에 든 키가 RSA·타원곡선이면 양자컴퓨터에 취약.
+      저장소의 키와 인증서 서명 알고리즘을 확인할 것(keytool -list -v, openssl x509 -text)
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: needs-review
