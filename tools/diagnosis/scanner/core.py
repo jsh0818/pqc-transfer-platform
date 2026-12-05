@@ -305,7 +305,7 @@ def parse(semgrep_json: dict, target: str, base: Path | None = None, rules_hash:
 def run_semgrep(target: Path, rules_dir: Path = RULES_DIR, semgrep: str | None = None) -> dict:
     exe = semgrep or shutil.which("semgrep")
     if not exe:
-        raise ScannerError("semgrep을 찾을 수 없음. `pip install semgrep==1.186.0`으로 설치할 것")
+        raise ScannerError("semgrep을 찾을 수 없음. `pip install -r tools/diagnosis/requirements.txt`로 설치할 것")
     if not target.exists():
         raise ScannerError(f"대상이 없음: {target}")
     cmd = [
