@@ -1,0 +1,651 @@
+id,label,safe_reason,note,labeler,labeled_at
+5f517b3f7285,VULNERABLE,,Bouncy Castle ECDH 키 합의(ECDHBasicAgreement),claude,2026-12-02T08:31:40Z
+ddfbad1c4b9f,VULNERABLE,,Bouncy Castle ECDSA 서명 객체 생성(ECDSASigner). 같은 메서드에서 서명함,claude,2026-12-01T07:19:40Z
+93009c17cbc6,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-01T07:19:40Z
+d799c5fb7634,VULNERABLE,,Ed25519 키 쌍 생성 파라미터(Bouncy Castle),claude,2026-12-01T07:19:40Z
+18a633a56b34,VULNERABLE,,Bouncy Castle Ed25519 서명 검증(Ed25519Signer),claude,2026-12-02T08:31:40Z
+f4bfbc77d811,VULNERABLE,,Ed25519ph 서명 검증(Bouncy Castle),claude,2026-12-01T07:19:40Z
+ecb0c3a1283b,VULNERABLE,,PSSSigner에 같은 메서드의 RSABlindedEngine을 넣음 → RSA-PSS,claude,2026-12-01T07:19:40Z
+d5c84e454209,VULNERABLE,,RSA 엔진 생성(RSABlindedEngine),claude,2026-12-01T07:19:40Z
+65fbc0763173,VULNERABLE,,RSA 서명 검증(RSADigestSigner),claude,2026-12-01T07:19:40Z
+d8436a94c77c,VULNERABLE,,X25519 키 생성 파라미터(Bouncy Castle),claude,2026-12-01T07:19:40Z
+fccec344c623,VULNERABLE,,X25519 키 쌍 생성기(Bouncy Castle),claude,2026-12-01T07:19:40Z
+2ff733211d7a,REVIEW,,상수 TRANSPORT_KEY_TRANSFORMATION이 다른 파일(인터페이스 DataCiphering)에 있음. 변수 이름 rsaCipher와 인증서로 init하는 것으로 보아 RSA로 짐작,claude,2026-12-01T07:19:40Z
+8bd53d5df83c,VULNERABLE,,"Cipher.getInstance(""RSA/ECB/NoPadding"")",claude,2026-12-01T07:19:40Z
+b8d2b13f5914,VULNERABLE,,"지역 변수 agreement가 같은 블록에서 ""DH"" 또는 ""ECDH""로만 정해짐(그 밖은 종료). 가능한 값이 모두 취약. 규칙은 REVIEW로 봄",claude,2026-12-01T07:19:40Z
+b92619fd2686,REVIEW,,ChainSignature.ALGORITHM이 다른 파일 상수. EdECPrivateKeySpec(ED25519)와 오류 문구로 보아 Ed25519로 짐작,claude,2026-12-01T07:19:40Z
+9adc0b517880,VULNERABLE,,"KeyFactory.getInstance(""EC"")로 EC 개인키 복원",claude,2026-12-01T07:19:40Z
+79bbf8c8045d,SAFE,algorithm,"KeyGenerator는 대칭키만 만듦(AES, Android KeyStore)",claude,2026-12-01T07:19:40Z
+a44e9c109fbe,REVIEW,,this.keyAlgorithm이 빌더에서 들어온 필드 값,claude,2026-12-01T07:19:40Z
+57d9f2e4dae2,VULNERABLE,,"KeyPairGenerator.getInstance(""DSA"")",claude,2026-12-01T07:19:40Z
+996dc87e5435,VULNERABLE,,"KeyPairGenerator.getInstance(""RSA"")(한 줄에 여러 문장)",claude,2026-12-01T07:19:40Z
+368fd46c43b5,SAFE,algorithm,Mac은 공개키 암호가 아님(알고리즘은 배열에서 고름),claude,2026-12-01T07:19:40Z
+6f5a985cffa1,SAFE,algorithm,Mac HmacSHA256(HKDF),claude,2026-12-01T07:19:40Z
+c7db0037550e,SAFE,algorithm,MessageDigest(해시). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-01T07:19:40Z
+1dd82fc3bc4a,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-01T07:19:40Z
+83be6dbc1e81,SAFE,algorithm,MessageDigest SHA-256(인증서 지문 확인),claude,2026-12-01T07:19:40Z
+4ac6b5bc57dc,SAFE,algorithm,SecretKeyFactory DES(대칭키). 약하지만 양자 문제 아님,claude,2026-12-01T07:19:40Z
+5ca5bfe18784,SAFE,algorithm,SecretKeyFactory DES(대칭키). 디컴파일·난독화된 코드로 보임,claude,2026-12-01T07:19:40Z
+1c3fb22ada7a,VULNERABLE,,"Signature.getInstance(sa)의 sa가 같은 메서드 배열 값(SHA256withRSA, RSASSA-PSS, SHA256withECDSA, Ed25519 등)뿐. 모두 취약",claude,2026-12-01T07:19:40Z
+72c26f66898a,SAFE,comment,주석 처리된 코드(ECDSA). 실행되지 않음,claude,2026-12-01T07:19:40Z
+f0b363c8ff9e,SAFE,value,"상수 정의 줄(KEY_ALGORITHM = ""DH""). 쓰는 곳이 따로 후보",claude,2026-12-01T07:19:40Z
+fbcfaecc98b1,SAFE,value,배열에 이름을 넣기만 함. 쓰는 줄 488(KeyFactory.getInstance(algorithm))이 따로 후보,claude,2026-12-02T08:31:40Z
+62929cd8ccf0,VULNERABLE,,"""EC""를 같은 파일 publicKeys()에 넘기고, 그 메서드가 KeyFactory.getInstance(algorithm)을 부름",claude,2026-12-01T07:19:40Z
+ff97f7c975da,VULNERABLE,,"""ECDH""를 같은 파일 testWrongOrder()에 넘기고, 그 메서드가 KeyAgreement.getInstance(algorithm)을 부름",claude,2026-12-01T07:19:40Z
+d0f4b7e20334,VULNERABLE,,"""ECDSA""를 같은 파일 testVerification에 넘기고, getSignatureInstance가 Signature.getInstance(md + ""WITH"" + signatureAlgorithm)로 씀",claude,2026-12-02T08:31:40Z
+bbb2ae40e0d7,SAFE,value,키 파일에 알고리즘 이름을 적기만 함(props.setProperty). 키 생성은 424줄이 따로 후보,claude,2026-12-01T07:19:40Z
+20ebd5d9b479,SAFE,value,switch로 OID를 이름으로 바꾸기만 함. 실제 사용(KeyFactory.getInstance(alg))은 181줄이 따로 후보,claude,2026-12-01T07:19:40Z
+ce3609358dfa,SAFE,value,"변수에 이름을 넣기만 함(algName = ""EdDSA"")",claude,2026-12-01T07:19:40Z
+894d899ccce0,EXCLUDE,,JDK sun.security.ssl.JsseJce 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:31:40Z
+4250ac8e499e,SAFE,value,번호를 알고리즘 이름으로 바꿔 돌려주기만 함(return),claude,2026-12-01T07:19:40Z
+2d65d5f6c318,EXCLUDE,,JDK sun.security.ssl.JsseJce 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:31:40Z
+011c5c23eacb,EXCLUDE,,JDK sun.security.ssl.JsseJce 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:31:40Z
+2c7e725e402b,SAFE,value,상수 정의 줄. 이 파일의 Cipher.getInstance는 인자(transformation)를 받으므로 이 상수는 다른 파일에서 씀,claude,2026-12-01T07:19:40Z
+9ef303f68b18,SAFE,value,상수 정의 줄,claude,2026-12-01T07:19:40Z
+cf4f89ed0886,SAFE,value,다른 파일 클래스(ElytronRsaKeyEncryptionJWEAlgorithmProvider) 생성자에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(이름으로는 RSA-OAEP 키 암호화로 짐작),claude,2026-12-02T08:31:40Z
+2d3e77f4abbc,SAFE,value,변수에 이름을 넣기만 함(jcaName = ...). 쓰는 줄 200(Cipher.getInstance(jcaName))이 따로 후보,claude,2026-12-02T08:31:40Z
+548e5b20b52a,SAFE,value,상수 정의 줄. 이 파일의 Cipher.getInstance는 인자(transformation)를 받으므로 이 상수는 다른 파일에서 씀,claude,2026-12-01T07:19:40Z
+5ea8f720ed68,SAFE,value,상수 정의 줄,claude,2026-12-01T07:19:40Z
+3560c53cfeb6,SAFE,value,암호 스위트 이름에서 키 교환 이름을 뽑아 돌려주기만 함,claude,2026-12-01T07:19:40Z
+f915bc8b8c21,SAFE,value,번호를 알고리즘 이름으로 바꿔 돌려주기만 함(return),claude,2026-12-01T07:19:40Z
+0fc65ab3c5d7,SAFE,value,"변수에 이름을 넣기만 함(jca = ...). 이 값은 다른 파일의 Sig.verify로 넘어가고 그 파일은 수집되지 않아, 이 파일만으로는 쓰임을 확인할 수 없음",claude,2026-12-01T07:19:40Z
+c4023cafc4e6,SAFE,value,상수 정의 줄. 이 파일의 Signature.getInstance는 인자(signAlgorithm)를 받으므로 이 상수는 다른 파일에서 씀,claude,2026-12-01T07:19:40Z
+2ba02823c545,VULNERABLE,,"""SHA256withECDSA""를 같은 파일 signLocal()에 넘기고, 그 메서드가 Signature.getInstance(algorithm)을 부름",claude,2026-12-01T07:19:40Z
+9c6a85bd849a,EXCLUDE,,Bouncy Castle의 BouncyCastleProvider 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-01T07:19:40Z
+28585474a998,SAFE,value,배열에 알고리즘 이름을 넣기만 함,claude,2026-12-01T07:19:40Z
+85fb405313c6,SAFE,value,상수 정의 줄. 이 파일의 Signature.getInstance는 인자(signAlgorithm)를 받으므로 이 상수는 다른 파일에서 씀,claude,2026-12-01T07:19:40Z
+2a1fea215233,EXCLUDE,,Bouncy Castle의 BouncyCastleProvider 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-01T07:19:40Z
+c4428b3a0049,SAFE,value,맵에 이름 대응을 넣기만 함(JCA 이름 → AWS KMS 알고리즘),claude,2026-12-01T07:19:40Z
+888ae6549eb6,SAFE,value,상수 정의 줄. 이 파일의 Signature.getInstance는 인자(signAlgorithm)를 받으므로 이 상수는 다른 파일에서 씀,claude,2026-12-01T07:19:40Z
+37f945ae33e4,SAFE,not_crypto,switch의 case 이름. 실제 사용(KeyPairGenerator.getInstance(keyAlgorithm))은 448줄이 따로 후보,claude,2026-12-02T08:31:40Z
+eefc2c67bc95,EXCLUDE,,Bouncy Castle의 BouncyCastleProvider 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:31:40Z
+8f89e2acfc73,SAFE,value,같은 파일 registerRSAAlgorithm은 다른 파일 클래스(DnssecAlgorithmRSA)에 넘겨 맵에 넣기만 함. 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-02T08:31:40Z
+a8f5a28b3981,VULNERABLE,,"""X25519""를 같은 파일 testKeyGenerationWithName에 넘기고, 그 메서드가 KeyPairGenerator.getInstance(algorithmName)을 부름",claude,2026-12-02T08:31:40Z
+f1e5d16e08d1,SAFE,not_crypto,"문자열 비교(""X448"".equals). 키 생성은 다음 줄이 따로 후보",claude,2026-12-02T08:31:40Z
+ed17069c08e3,SAFE,not_crypto,"문자열 비교(""XDH"".equals). 키 복원은 다음 줄이 따로 후보",claude,2026-12-02T08:31:40Z
+fe00f0efef33,VULNERABLE,,Bouncy Castle ECDH 키 합의(ECDHBasicAgreement),claude,2026-12-02T08:31:40Z
+d17f324eabf1,VULNERABLE,,Bouncy Castle ECDSA 서명(ECDSASigner),claude,2026-12-02T08:31:40Z
+71d8fc2f0fef,VULNERABLE,,Bouncy Castle ECDSA 서명(ECDSASigner),claude,2026-12-02T08:31:40Z
+db19420edd53,VULNERABLE,,Bouncy Castle Ed25519 키 쌍 생성(Ed25519KeyPairGenerator),claude,2026-12-02T08:31:40Z
+dbb496d7922d,VULNERABLE,,Bouncy Castle Ed25519ph 서명(Ed25519phSigner),claude,2026-12-02T08:31:40Z
+a4fbef3d59f5,VULNERABLE,,"같은 파일 상수 CIPHER_ALGORITHM = ""ECIES""(타원곡선 기반 암호화)",claude,2026-12-02T08:31:40Z
+3e3d563c940b,SAFE,algorithm,EDE3-DES(3DES 계열 대칭키). 양자 문제 아님,claude,2026-12-02T08:31:40Z
+b7ff220365da,VULNERABLE,,"지역 변수 agreement가 같은 블록에서 ""DH"" 또는 ""ECDH""로만 정해짐(57·65줄). 가능한 값이 모두 취약. 규칙은 REVIEW로 봄",claude,2026-12-02T08:31:40Z
+9e5529f57758,VULNERABLE,,"KeyAgreement.getInstance(""ECDH"")",claude,2026-12-02T08:31:40Z
+b8ae28614b7d,REVIEW,,필드 keyAlgorithm이 빌더에서 들어옴(52줄),claude,2026-12-02T08:31:40Z
+7ebd9660d280,VULNERABLE,,"KeyFactory.getInstance(""ECDH"")로 EC 공개키 복원",claude,2026-12-02T08:32:21Z
+1d564ac1de82,SAFE,algorithm,KeyGenerator는 대칭키만 만듦. 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-02T08:32:21Z
+18a4d3b0e66a,SAFE,algorithm,KeyGenerator DESede(3DES 대칭키),claude,2026-12-02T08:32:21Z
+44758fa2e930,VULNERABLE,,"같은 파일 상수 ALGORITHM_EC = ""EC""로 키 쌍 생성",claude,2026-12-02T08:32:21Z
+08053a18276d,VULNERABLE,,"KeyPairGenerator.getInstance(""Ed25519"")",claude,2026-12-02T08:32:21Z
+bcd02ac3e222,SAFE,algorithm,Mac은 공개키 암호가 아님(알고리즘은 설정값),claude,2026-12-02T08:32:21Z
+936ae65d4f72,SAFE,algorithm,MessageDigest MD5(같은 파일 상수). 약하지만 양자 문제 아님,claude,2026-12-02T08:32:21Z
+94206ecb3ab6,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-02T08:32:21Z
+51b7fea0387b,SAFE,algorithm,SecretKeyFactory(대칭키·PBE). 알고리즘이 빌더 값이어도 공개키 암호가 아님,claude,2026-12-02T08:32:21Z
+6a71618d0c80,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA512,claude,2026-12-02T08:32:21Z
+2a1dc3de1860,VULNERABLE,,"지역 변수 algorithm은 ""SHA256withRSA""뿐(그 밖은 예외)",claude,2026-12-02T08:32:21Z
+abe76d6209be,VULNERABLE,,"Signature.getInstance(""SHA256withRSA"")",claude,2026-12-02T08:32:21Z
+b298ef8bf8cd,SAFE,comment,블록 주석 안의 코드(Mac CMAC). 실행되지 않음,claude,2026-12-02T08:32:21Z
+3014f47bbee3,SAFE,not_crypto,"문자열 비교(algorithm.equals(""DH"")). 실제 사용은 아래 KeyAgreement·KeyPairGenerator 줄이 따로 후보",claude,2026-12-02T08:32:21Z
+7114e21db0a8,SAFE,value,배열에 이름을 넣기만 함. 쓰는 줄 268(KeyFactory.getInstance(algorithm))이 따로 후보,claude,2026-12-02T08:32:21Z
+6d70d6c99f4f,VULNERABLE,,"Tink EngineFactory.KEY_FACTORY로 KeyFactory(""EC"")를 얻음. 후보 종류는 literal이지만 암호 기능에 EC를 넘김",claude,2026-12-02T08:32:21Z
+0d44d12d30b1,EXCLUDE,,"Tink 라이브러리 소스의 사본(AOSP external/tink 미러, subtle/EllipticCurves). 암호를 구현한 코드",claude,2026-12-05T02:50:30Z
+e01ee58a2918,SAFE,value,알고리즘 분류 이름을 돌려주기만 함(return),claude,2026-12-02T08:32:21Z
+3e6fd9f931c7,SAFE,value,enum 상수 인자로 이름을 넣기만 함. 이 파일에서 이 값으로 암호 API를 부르지 않음,claude,2026-12-02T08:32:21Z
+311f78abf4c0,SAFE,value,상수 정의 줄. 쓰는 줄 28·45(KeyPairGenerator.getInstance(ALGORITHM))가 따로 후보,claude,2026-12-02T08:32:21Z
+495359667ea4,SAFE,value,상수 정의 줄. 이 파일에서는 쓰지 않음,claude,2026-12-02T08:32:21Z
+127fcccd1691,SAFE,value,상수 정의 줄. 쓰는 줄 254(Cipher.getInstance(CIPHER_TRANSFORMATION))가 따로 후보,claude,2026-12-02T08:32:21Z
+f63e892053ed,SAFE,value,변수에 이름을 넣기만 함(jcaName = ...). 쓰는 줄 200(Cipher.getInstance(jcaName))이 따로 후보,claude,2026-12-02T08:32:21Z
+88fb53657570,SAFE,value,상수 정의 줄(상수 모음 클래스). 이 파일에서는 쓰지 않음,claude,2026-12-02T08:32:21Z
+a0d46b09f344,SAFE,value,다른 파일 클래스(ElytronRsaKeyEncryptionJWEAlgorithmProvider) 생성자에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(이름으로는 RSA PKCS#1 키 암호화로 짐작),claude,2026-12-02T08:32:21Z
+dd9fbd2c9465,SAFE,not_crypto,"문자열 검사(upper.contains(""RSA"")). 분류 이름을 고르는 코드",claude,2026-12-02T08:33:03Z
+8999ab38a1be,VULNERABLE,,"Bouncy Castle JcaContentSignerBuilder(""SHA1withRSA"")로 인증서 서명. 후보 종류는 literal이지만 암호 기능에 RSA를 넘김",claude,2026-12-02T08:33:03Z
+1762b12046ee,SAFE,value,다른 파일 클래스(CertSignatureSpec)에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(이름으로는 EC 키·SHA256withECDSA 서명으로 짐작),claude,2026-12-02T08:33:03Z
+fda322fdf857,SAFE,value,상수 정의 줄. 쓰는 줄 117(Signature.getInstance(SIGNATURE_ALGORITHM))이 따로 후보,claude,2026-12-02T08:33:03Z
+dbb1c74c20ce,SAFE,value,번호를 알고리즘 이름으로 바꿔 돌려주기만 함(return). 쓰는 줄 889·946·948(Signature.getInstance(algString(alg)))이 따로 후보,claude,2026-12-02T08:33:03Z
+798ff36dfe83,SAFE,value,"변수에 이름을 넣기만 함(jcaName = ...). 이 값은 provider.getService(""Signature"", jcaName)로 지원 여부만 확인함(암호 연산 아님)",claude,2026-12-02T08:33:03Z
+a5d7d1a472fa,SAFE,value,맵에 이름 대응을 넣기만 함(JCA 이름 → AWS KMS 알고리즘),claude,2026-12-02T08:33:03Z
+fa6b42d54a79,VULNERABLE,,"enum 상수 줄이 같은 파일 enum 생성자에 ""SHA512withRSA/PSS""를 넘기고, 그 값으로 Signature.getInstance(algo.getSignAlgorithm())(522·544줄 등)를 부름. 받는 줄은 필드라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:35:40Z
+9c001fb49e27,VULNERABLE,,"enum 상수 줄이 같은 파일 enum 생성자에 ""SHA512withRSA""를 넘기고, 그 값으로 Signature.getInstance(algo.getSignAlgorithm())(522·544줄 등)를 부름. 받는 줄은 필드라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:35:40Z
+799e815484fd,SAFE,value,enum 상수 인자로 이름을 넣기만 함. 이 파일에서 이 값으로 암호 API를 부르지 않음,claude,2026-12-02T08:33:03Z
+f4bfe00b94f2,SAFE,value,enum 상수 인자로 이름을 넣기만 함. 이 파일에서 이 값으로 암호 API를 부르지 않음,claude,2026-12-02T08:33:03Z
+6f85a652e3f7,SAFE,not_crypto,"문자열 비교(""XDH"".equals). 키 생성은 다음 줄이 따로 후보",claude,2026-12-02T08:33:03Z
+06e2304b88ac,VULNERABLE,,Bouncy Castle ECDH 키 합의(ECDHBasicAgreement),claude,2026-12-02T08:33:03Z
+02bc12cb117c,VULNERABLE,,Bouncy Castle ECDSA 서명(ECDSASigner),claude,2026-12-02T08:33:03Z
+a9360cbc2d55,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-02T08:33:03Z
+7e7dbda06390,SAFE,algorithm,Cipher AES/GCM(대칭키),claude,2026-12-02T08:33:03Z
+00b4bf70b343,VULNERABLE,,"KeyAgreement.getInstance(""ECDH"")",claude,2026-12-02T08:33:03Z
+3f5c98ac8c46,REVIEW,,다른 파일 enum 값(KeyPairGeneratorAlgorithm.RSA.getAlgorithm()). 이름과 RSAPublicKeySpec으로 보아 RSA로 짐작,claude,2026-12-02T08:33:03Z
+6d89eeece38d,VULNERABLE,,"KeyFactory.getInstance(""RSA"")로 RSA 공개키 복원",claude,2026-12-02T08:33:03Z
+8b7bfec58511,SAFE,algorithm,KeyGenerator AES(Android KeyStore 표준 상수),claude,2026-12-02T08:33:03Z
+72ee86c9726e,VULNERABLE,,"같은 파일 상수 KEYPAIRGEN_ALGORITHM = ""RSA""로 키 쌍 생성(AndroidKeyStore)",claude,2026-12-02T08:33:03Z
+aebf02218e91,VULNERABLE,,"KeyPairGenerator.getInstance(""RSA"")",claude,2026-12-02T08:33:03Z
+6d741ac55ff2,SAFE,algorithm,Mac은 공개키 암호가 아님(알고리즘은 인자),claude,2026-12-02T08:33:03Z
+8a2b8a5373f9,SAFE,algorithm,Mac CMAC(대칭키 MAC),claude,2026-12-02T08:33:03Z
+e3416be2035b,SAFE,algorithm,MessageDigest SHA-256(같은 파일 상수),claude,2026-12-02T08:33:03Z
+7c8c22b8d592,SAFE,algorithm,SecretKeyFactory(대칭키·PBE). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-02T08:35:40Z
+a64bb7002297,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-02T08:35:40Z
+e80a84472be0,REVIEW,,메서드 인자 sign_algo,claude,2026-12-02T08:35:40Z
+a204b80eedb8,VULNERABLE,,"Signature.getInstance(""SHA256withRSA"")",claude,2026-12-02T08:35:40Z
+3af1a5341554,SAFE,comment,// 주석 처리된 코드. 실행되지 않음,claude,2026-12-02T08:35:40Z
+8f34410061b7,VULNERABLE,,"""DSA""를 같은 파일 testVerification에 넘기고, getSignatureInstance가 Signature.getInstance(md + ""WITH"" + signatureAlgorithm)로 씀",claude,2026-12-02T08:35:40Z
+a7e59b3603fc,SAFE,value,상수 정의 줄. 이 파일에서는 쓰지 않음,claude,2026-12-02T08:35:40Z
+88940d3523ef,SAFE,value,상수 정의 줄. 이 파일에서는 쓰지 않음,claude,2026-12-02T08:35:40Z
+3c6756f65473,SAFE,value,"파라미터 객체(NamedParameterSpec)에 이름을 담기만 함. 키 복원은 56줄 KeyFactory.getInstance(""Ed25519"")가 따로 후보",claude,2026-12-02T08:35:40Z
+8ccee91f41c6,VULNERABLE,,"상수 ""Ed448""을 93줄에서 같은 파일 private 생성자에 넘기고, 필드로 Signature·KeyPairGenerator.getInstance(algorithm)(124·238줄 등)에서 씀. 받는 줄은 필드라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:35:40Z
+ebcf1567aab7,EXCLUDE,,Bouncy Castle KeyFactorySpi 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:35:40Z
+6fff391e65e7,SAFE,value,상수 정의 줄. 쓰는 줄 59·95(Signature.getInstance(SIGNATURE_ALGORITHM))가 따로 후보,claude,2026-12-02T08:35:40Z
+fc5069aa5045,VULNERABLE,,"필드 초기값 ""RSA/ECB/OAEPWithSHA-1AndMGF1Padding""을 Cipher.getInstance(encryptAlgorithm)(231줄 등)에서 씀. setter가 있어 받는 줄은 REVIEW이므로 여기서 셈",claude,2026-12-02T08:35:41Z
+d591cc9f77ec,VULNERABLE,,"상수를 95·102줄에서 같은 파일 rsa()에 넘기고, rsa()가 Cipher.getInstance(transformation)(170줄)로 씀. 받는 줄은 인자라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:35:41Z
+9679f823b7a8,SAFE,value,상수 정의 줄. 쓰는 줄 46·70·203·218(Cipher.getInstance(RSA_TRANSFORMATION))이 따로 후보,claude,2026-12-02T08:35:41Z
+0490157bceae,SAFE,value,설정값의 기본값을 넣기만 함. 쓰는 곳(133줄 JcaContentSignerBuilder(signerAlgorithm))은 변수를 받는 후보 API 밖이라 세지 못함(README 1-1절 한계),claude,2026-12-02T08:35:41Z
+6f42cfef83da,SAFE,value,서명 알고리즘 이름을 돌려주기만 함(return). 쓰는 곳(304줄 JcaContentSignerBuilder)은 후보 API 밖이라 세지 못함(README 1-1절 한계),claude,2026-12-02T08:35:41Z
+ad2d68172037,VULNERABLE,,"Bouncy Castle JcaContentSignerBuilder(""SHA256withECDSA"")로 CSR 서명. 후보 종류는 literal이지만 암호 기능에 ECDSA를 넘김",claude,2026-12-02T08:35:41Z
+d44b6936c42a,VULNERABLE,,"Bouncy Castle JcaContentSignerBuilder(""SHA256withRSA"")로 인증서 서명. 후보 종류는 literal이지만 암호 기능에 RSA를 넘김",claude,2026-12-02T08:35:41Z
+7c1514b46eea,SAFE,value,변수에 이름을 넣기만 함(jca = ...). 다른 파일의 Sig.verify로 넘어가 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-02T08:35:41Z
+8ab8d930a546,SAFE,value,변수에 이름을 넣기만 함(jcaAlg = ...). 쓰는 줄 102·104(Signature.getInstance(jcaAlg))가 따로 후보,claude,2026-12-02T08:35:41Z
+1b7dd6853607,SAFE,value,배열에 이름을 넣기만 함. 쓰는 줄 641(Signature.getInstance(SIGNATURES[...]))이 따로 후보,claude,2026-12-02T08:35:41Z
+fc5d0932066f,SAFE,not_crypto,"문자열 비교(n.equals(""X25519""))로 길이를 고름",claude,2026-12-02T08:35:41Z
+d0ee946e6c6b,EXCLUDE,,Bouncy Castle KeyFactorySpi 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:35:41Z
+33346021d2c1,VULNERABLE,,Bouncy Castle ECDSA 서명(ECDSASigner),claude,2026-12-02T08:35:41Z
+238dbce00926,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-02T08:36:06Z
+fa18b6bdf43f,SAFE,algorithm,"Cipher AES/CBC(같은 파일 상수, 대칭키)",claude,2026-12-02T08:36:06Z
+13c29c7c0fed,SAFE,algorithm,Cipher AES/CTR(대칭키),claude,2026-12-02T08:36:06Z
+23366cdeecb5,VULNERABLE,,Java Card 표준 상수 KeyAgreement.ALG_EC_SVDP_DH_PLAIN_XY(타원곡선 DH),claude,2026-12-02T08:36:06Z
+2d3163c650a2,VULNERABLE,,"KeyAgreement.getInstance(""ECDH"")",claude,2026-12-02T08:36:06Z
+dbf585310df7,REVIEW,,_alg는 심볼 속성이나 key.getAlgorithm()에서 실행 중에 정해짐,claude,2026-12-02T08:36:06Z
+221b05c062d7,VULNERABLE,,"KeyFactory.getInstance(""EC"")",claude,2026-12-02T08:36:06Z
+df7bd8fad683,SAFE,algorithm,KeyGenerator AES(Android 표준 상수),claude,2026-12-02T08:36:06Z
+15f38c56c0f8,VULNERABLE,,"Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC(""EC"")로 키 쌍 생성. 규칙은 REVIEW로 봄",claude,2026-12-02T08:36:06Z
+c9e853c3d636,VULNERABLE,,"KeyPairGenerator.getInstance(""EC"")",claude,2026-12-02T08:36:06Z
+f43837b2fd3f,SAFE,algorithm,Mac은 공개키 암호가 아님(알고리즘은 인자),claude,2026-12-02T08:36:06Z
+49ee7783c465,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-02T08:36:06Z
+5ff5df8c0a91,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256(같은 파일 상수),claude,2026-12-02T08:36:06Z
+2b030abf8fb4,SAFE,algorithm,SecretKeyFactory PBEWithMD5AndDES(대칭키). 약하지만 양자 문제 아님,claude,2026-12-02T08:36:06Z
+f43f62453cd1,VULNERABLE,,"n은 24줄 for 문의 배열 값(""Ed25519"", ""Ed448"")뿐. 모두 취약. 규칙은 REVIEW로 봄",claude,2026-12-02T08:36:07Z
+07d97affddad,VULNERABLE,,"Signature.getInstance(""SHA256withECDSA"")",claude,2026-12-02T08:36:07Z
+f95d5b7221a5,SAFE,comment,// 주석 처리된 코드. 실행되지 않음,claude,2026-12-02T08:36:07Z
+a5b25970273b,SAFE,value,상수 정의 줄. 쓰는 줄 10·17·24(Signature·KeyPairGenerator.getInstance(ALGORITHM))가 따로 후보,claude,2026-12-02T08:36:07Z
+680e219b702e,VULNERABLE,,"AlgorithmParameters.getInstance(""EC"")로 P-256 파라미터를 얻음. 후보 종류는 literal이지만 암호 기능에 EC를 넘김",claude,2026-12-02T08:36:07Z
+1e2316543463,VULNERABLE,,"Tink EngineFactory.KEY_AGREEMENT로 KeyAgreement(""ECDH"")를 얻음. 후보 종류는 literal이지만 암호 기능에 ECDH를 넘김",claude,2026-12-02T08:36:07Z
+f816e40dd879,SAFE,not_crypto,"문자열 검사(indexOf(""ECDSA"")). 알고리즘 이름을 고르는 코드",claude,2026-12-02T08:36:07Z
+68d051fb77fa,SAFE,value,상수 정의 줄. 쓰는 줄 39·67·69·110(getInstance(EDDSA_ALGORITHM_NAME))이 따로 후보,claude,2026-12-02T08:36:07Z
+11ffa37355d1,SAFE,value,상수 정의 줄(상수 모음 클래스). 이 파일에서는 쓰지 않음,claude,2026-12-02T08:36:07Z
+ddc0e96c8c3a,SAFE,value,상수 정의 줄. 쓰는 줄 29(Cipher.getInstance(RSA_TRANSFORMATION))가 따로 후보,claude,2026-12-02T08:36:07Z
+e68847626924,SAFE,value,설정값의 기본값을 넣기만 함. 쓰는 곳(348줄 JcaContentSignerBuilder(signerAlgorithm))은 변수를 받는 후보 API 밖이라 세지 못함(README 1-1절 한계),claude,2026-12-02T08:36:07Z
+cf58ffc6dcf9,VULNERABLE,,"필드 초기값 ""SHA1withRSA""를 Signature.getInstance(signatureAlgorithm)(313·334줄)에서 씀. setter가 있어 받는 줄은 REVIEW이므로 여기서 셈",claude,2026-12-02T08:36:57Z
+212e119b88b2,VULNERABLE,,같은 파일 keytool()이 JDK keytool을 실행해 EC 키 쌍과 SHA256withECDSA 서명 인증서를 만듦. 암호 도구에 취약 알고리즘을 넘김,claude,2026-12-02T08:36:57Z
+526c330966a6,VULNERABLE,,"enum 상수 줄이 같은 파일 enum 생성자에 ""SHA384withRSA/PSS""를 넘기고, 그 값으로 Signature.getInstance(algo.getSignAlgorithm())(522·544줄 등)를 부름. 받는 줄은 필드라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:36:57Z
+9151a57b4de7,SAFE,value,"곡선 이름을 파라미터 객체(NamedParameterSpec)에 담아 넘김. 키 생성은 17줄 KeyPairGenerator.getInstance(""XDH"")에서 셈",claude,2026-12-02T08:36:57Z
+4074b65facf2,VULNERABLE,,Bouncy Castle ECDSA 서명(ECDSASigner),claude,2026-12-02T08:36:57Z
+742b8d48bafd,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-02T08:36:57Z
+d470dfc4b923,SAFE,algorithm,"Cipher AES/CBC(같은 파일 상수, 대칭키)",claude,2026-12-02T08:36:57Z
+f29f536ef9e4,SAFE,algorithm,Cipher AES/CBC(대칭키),claude,2026-12-02T08:36:57Z
+63469c5959b2,REVIEW,,"메서드 인자 algorithm(부르는 쪽에서 ""ECDH"" 등을 넘김)",claude,2026-12-02T08:36:57Z
+3f1dab94a7d1,VULNERABLE,,"KeyFactory.getInstance(""RSA"")",claude,2026-12-02T08:36:57Z
+e62db86add8b,VULNERABLE,,"KeyPairGenerator.getInstance(""DH"")",claude,2026-12-02T08:36:57Z
+dcf0abd5a05b,SAFE,algorithm,Mac HmacSHA256(HKDF),claude,2026-12-02T08:36:57Z
+327e6756a923,SAFE,algorithm,MessageDigest SHA-256/384(해시),claude,2026-12-02T08:36:57Z
+d34524c88952,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256(같은 파일 상수),claude,2026-12-02T08:36:57Z
+ad4ef0a3d6fb,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA512,claude,2026-12-02T08:36:57Z
+5b7e16ab01af,VULNERABLE,,"Signature.getInstance(""SHA256withECDSAinP1363Format"")",claude,2026-12-02T08:36:57Z
+d3b680518b40,SAFE,comment,// 주석 처리된 코드. 실행되지 않음,claude,2026-12-02T08:36:57Z
+700ff17f50c6,SAFE,not_crypto,"문자열 비교(""EC"".equalsIgnoreCase). 서명 알고리즘 이름을 고르는 코드",claude,2026-12-02T08:36:57Z
+6312eaa1bfec,VULNERABLE,,"""ECDH""를 같은 파일 testWrongOrder에 넘기고, 그 메서드가 KeyAgreement.getInstance(algorithm)을 부름",claude,2026-12-02T08:36:57Z
+92ef41dc8355,VULNERABLE,,"RSA-OAEP 변환 이름을 같은 파일 encryptWithRSAPublicKey(…, transformation)에 넘기고, 그 메서드가 Cipher.getInstance(transformation)(603줄)을 부름",claude,2026-12-02T08:36:57Z
+be5629b82f59,SAFE,value,다른 파일 클래스(ElytronRsaKeyEncryption256JWEAlgorithmProvider) 생성자에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(이름으로는 RSA-OAEP 키 암호화로 짐작),claude,2026-12-02T08:36:57Z
+d8d7e7f85c71,SAFE,value,같은 파일 registerRSAAlgorithm은 다른 파일 클래스(DnssecAlgorithmRSA)에 넘겨 맵에 넣기만 함. 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-02T08:36:58Z
+4637265adef3,VULNERABLE,,"생성자에서 필드 algorithm에 ""SHA256withRSA""를 넣고 Signature.getInstance(signer.algorithm)(117줄)에서 씀. 받는 줄은 필드라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:36:58Z
+c827b4d42626,SAFE,value,상수 정의 줄. 이 파일에서는 쓰지 않음,claude,2026-12-02T08:36:58Z
+32a8331c3d02,SAFE,value,상수 정의 줄. 이 파일에서는 쓰지 않음,claude,2026-12-02T08:36:58Z
+0998d933973e,SAFE,value,곡선 이름을 변수에 넣어 같은 파일 generateOkpKey에 넘김. 그 메서드는 이 이름으로 분기만 하고 키 생성은 KeyPairGenerator 줄에서 셈,claude,2026-12-02T08:37:47Z
+42f5e6b11e56,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-02T08:37:47Z
+15b7642e73d7,SAFE,algorithm,"Cipher DESede(3DES 대칭키, 같은 파일 상수)",claude,2026-12-02T08:37:47Z
+3eec28c094f6,REVIEW,,메서드 인자 keyAgreementAlgorithm,claude,2026-12-02T08:37:47Z
+0d590b037b66,VULNERABLE,,"KeyAgreement.getInstance(""ECDH"")",claude,2026-12-02T08:37:47Z
+8488513f7ea1,VULNERABLE,,"KeyFactory.getInstance(""Ed25519"")로 개인키 복원",claude,2026-12-02T08:37:47Z
+0a5212c7b274,SAFE,algorithm,KeyGenerator AES(Android 표준 상수),claude,2026-12-02T08:37:47Z
+a7b675d351c6,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""EC""로 키 쌍 생성",claude,2026-12-02T08:37:47Z
+7287f103476a,VULNERABLE,,"KeyPairGenerator.getInstance(""EC"")",claude,2026-12-02T08:37:47Z
+510b11f55884,SAFE,algorithm,"Mac HmacSHA256(같은 파일 상수, HKDF)",claude,2026-12-02T08:37:47Z
+210b7db200d1,SAFE,algorithm,Mac HmacSHA256(HKDF),claude,2026-12-02T08:37:47Z
+49b22b34f837,SAFE,algorithm,MessageDigest SHA1(같은 파일 상수). 약하지만 양자 문제 아님,claude,2026-12-02T08:37:47Z
+adbac759d2db,SAFE,algorithm,SecretKeyFactory(PBKDF2). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-02T08:37:47Z
+02c0dd4f4eb2,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA512,claude,2026-12-02T08:37:48Z
+1e87e4312cc2,EXCLUDE,,"Tink 라이브러리 소스의 사본(ep-infosec/50_google_tink, subtle/EngineFactory). 암호를 구현한 코드",claude,2026-12-05T02:50:30Z
+f4c1ead280e4,SAFE,not_crypto,switch의 case 이름. 실제 사용(KeyPairGenerator.getInstance(keyAlgorithm))은 448줄이 따로 후보,claude,2026-12-02T08:37:48Z
+8334ae24889f,SAFE,value,변수에 이름을 넣기만 함(transformation = ...). 쓰는 줄 3044(Cipher.getInstance(transformation))가 따로 후보,claude,2026-12-02T08:37:48Z
+e2b457296489,SAFE,value,변수에 이름을 넣기만 함(transformation = ...). 쓰는 줄 3044(Cipher.getInstance(transformation))가 따로 후보,claude,2026-12-02T08:37:48Z
+d50c3e7a7281,VULNERABLE,,"""RSA""를 같은 파일 generateKeyPair(algorithm, keySize)에 넘기고, 그 메서드가 KeyPairGenerator.getInstance(algorithm)(37줄)을 부름",claude,2026-12-02T08:37:48Z
+c0d7fad876a0,VULNERABLE,,"switch 결과 ""SHA256withECDSA""가 지역 변수 alg로 Signature.getInstance(alg)(171줄)에 들어감. 받는 줄은 default가 key.getAlgorithm()이라 REVIEW이므로 여기서 셈",claude,2026-12-02T08:37:48Z
+350a9f29eaa0,SAFE,value,서명 알고리즘 이름을 돌려주기만 함(return). 쓰는 줄 315·339(Signature.getInstance(algo))가 따로 후보,claude,2026-12-02T08:37:48Z
+87b9e8fad982,VULNERABLE,,"""X448""을 같은 파일 testKeyGenerationWithName에 넘기고, 그 메서드가 KeyPairGenerator.getInstance(algorithmName)을 부름",claude,2026-12-02T08:37:48Z
+a0f9ccd7d776,VULNERABLE,,Bouncy Castle ECDSA 서명 검증(ECDSASigner),claude,2026-12-02T08:37:48Z
+0b43d2210fa9,VULNERABLE,,"Cipher.getInstance(""RSA/ECB/OAEPPadding"")로 AES 키를 감쌈",claude,2026-12-02T08:37:48Z
+81643b25e1d0,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""ECDH""로 키 합의",claude,2026-12-02T08:37:48Z
+6d31acf8fbd5,VULNERABLE,,"같은 파일 상수 KEY_FACTORY_ALGORITHM = ""EC""로 개인키 복원",claude,2026-12-02T08:38:14Z
+5a07033929a1,VULNERABLE,,"KeyFactory.getInstance(""DH"")",claude,2026-12-02T08:38:14Z
+5c667597af57,SAFE,algorithm,KeyGenerator는 대칭키만 만듦. 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-02T08:38:14Z
+edbd5ca477f4,VULNERABLE,,"Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC(""EC"")로 키 쌍 생성(AndroidKeyStore). 규칙은 REVIEW로 봄",claude,2026-12-02T08:38:14Z
+e6ee3e8d6322,VULNERABLE,,"KeyPairGenerator.getInstance(""EC"")(ECDH용 임시 키)",claude,2026-12-02T08:38:14Z
+7c2d1f12451f,SAFE,algorithm,MessageDigest SHA1(같은 파일 상수). 약하지만 양자 문제 아님,claude,2026-12-02T08:38:14Z
+bbc86527733d,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-02T08:38:14Z
+669267ceb2ac,SAFE,algorithm,"SecretKeyFactory DESede(같은 파일 상수, 대칭키)",claude,2026-12-02T08:38:14Z
+7ded3bdc8e42,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-02T08:38:14Z
+e106336f13be,REVIEW,,메서드 인자 jcaAlgorithm(sign·verify를 거쳐 다른 파일에서 넘어옴),claude,2026-12-02T08:38:14Z
+9ebda1d49eb6,VULNERABLE,,"Signature.getInstance(""SHA256withRSA"")로 GitHub 앱 JWT 서명",claude,2026-12-02T08:38:14Z
+4d4fdb2d9634,SAFE,comment,javadoc 주석 속 코드 예시,claude,2026-12-02T08:38:14Z
+0451ab420564,VULNERABLE,,"AlgorithmParameterGenerator.getInstance(""DH"")로 DH 파라미터 생성. 후보 종류는 literal이지만 암호 기능에 DH를 넘김",claude,2026-12-02T08:38:14Z
+e829a25d7dbd,SAFE,value,배열에 이름을 넣기만 함. 쓰는 줄 268(KeyFactory.getInstance(algorithm))이 따로 후보,claude,2026-12-02T08:38:14Z
+33d5250685ac,SAFE,not_crypto,"문자열 비교(""Ed25519"".equals). 키 파일의 알고리즘 이름을 확인함",claude,2026-12-02T08:38:14Z
+1266daef42ae,EXCLUDE,,Bouncy Castle KeyFactorySpi 사본(패키지 이름만 바꿈). 암호를 구현한 코드,claude,2026-12-02T08:38:14Z
+e2799bb3b72e,SAFE,value,상수 정의 줄. 쓰는 줄 133·143(Cipher.getInstance(CIPHER_TRANSFORMATION_RSA))이 따로 후보,claude,2026-12-02T08:38:14Z
+59aa9c7a4f3e,SAFE,value,목록에 이름을 넣기만 함. 쓰는 줄 151(KeyFactory.getInstance(alg))이 따로 후보,claude,2026-12-02T08:38:14Z
+a694bbbd32d5,SAFE,value,같은 파일 registerRSAAlgorithm은 다른 파일 클래스(DnssecAlgorithmRSA)에 넘겨 맵에 넣기만 함. 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-02T08:38:14Z
+c4fc14804179,SAFE,value,상수 정의 줄. 쓰는 줄 34(Signature.getInstance(SIGNATURE_ALGORITHM))가 따로 후보,claude,2026-12-02T08:38:14Z
+de91aa80e7f2,SAFE,value,다른 파일 클래스(CertSignatureSpec)에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(이름으로는 RSA 키·SHA256withRSA 서명으로 짐작),claude,2026-12-02T08:38:14Z
+af75182098ec,SAFE,value,변수에 이름을 넣기만 함(jca = ...). 다른 파일의 Sig.verify로 넘어가 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-02T08:38:14Z
+1ce3472a6c21,SAFE,value,맵에 이름 대응을 넣기만 함(JCA 이름 → AWS KMS 알고리즘),claude,2026-12-02T08:38:14Z
+4270230c0a97,REVIEW,,mBuilder.getAlgorithm()(빌더 값),claude,2026-12-02T08:38:14Z
+d1dbe538ff1c,SAFE,algorithm,Cipher DES(대칭키). 약하지만 양자 문제 아님,claude,2026-12-02T08:38:14Z
+94e955870fd9,VULNERABLE,,"JavaCard KeyAgreement.ALG_EC_SVDP_DH_PLAIN(javacard.security 표준 상수, EC Diffie-Hellman). 규칙은 못 잡음",claude,2026-12-04T07:03:38Z
+4e14f71ac3cd,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:38Z
+6cba96bd5a09,REVIEW,,알고리즘이 메서드 인자(keyAlgorithm). 설명 주석은 DSA·RSA만 지원,claude,2026-12-04T07:03:38Z
+3bd506dfeda4,VULNERABLE,,"KeyFactory ""EC""",claude,2026-12-04T07:03:38Z
+60d7f4df8b76,SAFE,algorithm,KeyGenerator(대칭키 API). KEY_ALGORITHM_AES,claude,2026-12-04T07:03:39Z
+310d36a98a9e,REVIEW,,알고리즘이 메서드 인자(keyType),claude,2026-12-04T07:03:39Z
+d68c2b4674d9,VULNERABLE,,"KeyPairGenerator ""DH""",claude,2026-12-04T07:03:39Z
+77d780aa36eb,SAFE,algorithm,Mac(MAC API). HmacSHA256,claude,2026-12-04T07:03:39Z
+0b414ac3a11e,SAFE,algorithm,"후보 API는 MessageDigest(""SHA-512""). 같은 줄의 EdDSAEngine은 후보 API가 아님",claude,2026-12-04T07:03:39Z
+fde625f82127,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-04T07:03:39Z
+cb75bcc023e3,SAFE,algorithm,SecretKeyFactory(대칭키 API). DES,claude,2026-12-04T07:03:39Z
+d73817dc71e1,SAFE,algorithm,SecretKeyFactory(대칭키 API). DES,claude,2026-12-04T07:03:39Z
+29da7bd82e32,REVIEW,,"지역 변수 algoritmo에 실행 중 값(clave.getAlgorithm())이 섞임. 값이 들어가는 108줄(""SHA256withECDSA"")에서 셈(108줄도 후보)",claude,2026-12-04T07:03:39Z
+1476d27aa183,VULNERABLE,,"Signature ""SHA256withRSA""",claude,2026-12-04T07:03:39Z
+530162c0ca2b,SAFE,comment,주석 속 Calendar.getInstance(GMT). 암호 아님,claude,2026-12-04T07:03:39Z
+4900e12bcfe2,SAFE,value,상수 정의만 함. 이 파일에서 TRANSFORMATION을 쓰는 곳이 없음(ECDH 사용은 30·54·111·122줄이 따로 후보),claude,2026-12-04T07:03:39Z
+fdb539590ff0,SAFE,not_crypto,"문자열 비교(""Ed25519"".equals(crv))",claude,2026-12-04T07:03:39Z
+b5d3058e9ce0,SAFE,value,"지역 변수에 곡선 이름을 넣고 같은 파일 generateOkpKey로 넘김. 거기서 EdDSAGenParameterSpec(파라미터 객체)에 담고, 키 생성은 835줄 KeyPairGenerator.getInstance(""EdDSA"")가 따로 후보",claude,2026-12-04T07:03:39Z
+9551a36562e7,SAFE,value,final 필드에 이름을 넣기만 함. 쓰는 줄 24·41(Cipher.getInstance(transformation))이 따로 후보,claude,2026-12-04T07:03:39Z
+6a5917efbc8c,SAFE,value,상수 정의만 함. 쓰는 줄 109·127(Signature.getInstance)이 따로 후보,claude,2026-12-04T07:03:39Z
+d4c4395eebfe,SAFE,value,프로젝트 자체 클래스(다른 파일 DefaultSelfSignedCertificateFactory.CertSignatureSpec)에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-04T07:03:39Z
+1e4c19017ffd,VULNERABLE,,"JDK sun.security.x509.AlgorithmId.get(""SHA256withRSA"")를 리플렉션으로 호출. 암호 라이브러리 기능에 취약 알고리즘을 넘김",claude,2026-12-04T07:03:39Z
+07b05248bd04,SAFE,value,같은 파일 메서드의 return 값. 쓰는 줄 315·339(Signature.getInstance(algo))가 그 반환값을 바로 써서 따로 셈,claude,2026-12-04T07:03:39Z
+8d2f69e692a8,SAFE,algorithm,Cipher AES/GCM,claude,2026-12-04T07:03:39Z
+961d18e3545a,VULNERABLE,,"같은 파일 상수 KEY_ALGORITHM = ""DH""",claude,2026-12-04T07:03:39Z
+1c89fb6d6f0b,VULNERABLE,,"KeyAgreement ""DH""(BC)",claude,2026-12-04T07:03:39Z
+51b5902583c8,REVIEW,,알고리즘이 메서드 인자(keyAlgorithm),claude,2026-12-04T07:03:39Z
+0546b11c2cb1,VULNERABLE,,"KeyFactory ""ECDSA""(BC)",claude,2026-12-04T07:03:39Z
+ad270ad622c1,SAFE,algorithm,KeyGenerator(대칭키 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:39Z
+045c0d851366,SAFE,algorithm,KeyGenerator AES,claude,2026-12-04T07:03:39Z
+e90b4caa5b15,VULNERABLE,,"KeyPairGenerator ""X25519""",claude,2026-12-04T07:03:39Z
+2e80f5492c82,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:39Z
+33bc584b14c1,SAFE,algorithm,MessageDigest(해시 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:39Z
+a5ce2d2b933b,SAFE,algorithm,MessageDigest md5,claude,2026-12-04T07:03:39Z
+a283d18df701,SAFE,algorithm,SecretKeyFactory(대칭키 API). DES,claude,2026-12-04T07:03:39Z
+dde7bd7070ac,REVIEW,,다른 파일 상수(ApnsKey.APNS_SIGNATURE_ALGORITHM). ECPrivateKey로 서명해서 ECDSA로 짐작,claude,2026-12-04T07:03:39Z
+7ace9aaf2272,VULNERABLE,,"Signature ""SHA384withECDSA""(BCFIPS)",claude,2026-12-04T07:03:39Z
+1efee734e86b,SAFE,comment,주석 처리된 코드 속 Signature.getInstance,claude,2026-12-04T07:03:39Z
+5925c7a4f17f,EXCLUDE,,"Tink 라이브러리 소스의 사본(AOSP external/tink 미러, subtle/EllipticCurves). 암호를 구현한 코드",claude,2026-12-04T07:03:39Z
+004418df9c18,SAFE,value,상수 정의만 함. 쓰는 줄 615(Cipher.getInstance(RSA_CIPHER))가 따로 후보,claude,2026-12-04T07:03:39Z
+2e56711ae7de,SAFE,value,지역 변수에 이름을 넣기만 함(가능한 값이 모두 이 메서드에 보임). 쓰는 줄 208(Signature.getInstance(algorithm))이 따로 후보,claude,2026-12-04T07:03:40Z
+032659c4da58,SAFE,algorithm,transformation의 가능한 값이 모두 RC6(대칭키)이고 같은 메서드에서 정해짐. 규칙은 REVIEW,claude,2026-12-04T07:03:40Z
+49e9612a1557,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""Ed25519""",claude,2026-12-04T07:03:40Z
+9d0f301e9dae,VULNERABLE,,"KeyFactory ""EC""",claude,2026-12-04T07:03:40Z
+bf6f01024b7a,SAFE,algorithm,KeyGenerator AES,claude,2026-12-04T07:03:40Z
+4ec745e30180,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""EdDSA""",claude,2026-12-04T07:03:40Z
+25b5f2464a2c,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:40Z
+16643a3a4a6a,SAFE,algorithm,Mac AESCCMMAC,claude,2026-12-04T07:03:40Z
+767841e23a76,SAFE,algorithm,MessageDigest(해시 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:40Z
+32b92d4bb708,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-04T07:03:40Z
+2a18fed93cc6,SAFE,algorithm,SecretKeyFactory(대칭키 API). DES,claude,2026-12-04T07:03:40Z
+08641e59f8f8,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:40Z
+6d7eca9c0c15,VULNERABLE,,"Signature ""SHA256withECDSA""",claude,2026-12-04T07:03:40Z
+28748a5edb88,SAFE,comment,"주석 처리된 코드 속 KeyFactory.getInstance(""RSA"")",claude,2026-12-04T07:03:40Z
+eec65c9c3fbf,VULNERABLE,,"AlgorithmParameterGenerator(JCA)에 ""DH""를 넘김(BCFIPS)",claude,2026-12-04T07:03:40Z
+e60f652e0dcc,SAFE,value,"프로젝트 자체 클래스(다른 파일 AsymmetricKeys.publicKey)에 이름을 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음(같은 파일 24줄 KeyPairGenerator ""Ed25519""는 따로 후보)",claude,2026-12-04T07:03:40Z
+26502c5168a2,SAFE,value,상수 정의만 함. 쓰는 줄 205(Signature.getInstance(SIGNING_ALGORITHM))가 따로 후보,claude,2026-12-04T07:03:40Z
+badc2ef3c263,SAFE,algorithm,"같은 파일 final 필드 cipherTransformation = ""AES/CBC/NoPadding""",claude,2026-12-04T07:03:40Z
+4751cae6f9d4,SAFE,algorithm,"후보 API는 Cipher(""DES/CBC/PKCS5Padding""). 난독화된 코드지만 Java",claude,2026-12-04T07:03:40Z
+b49d2370bdb4,VULNERABLE,,"같은 파일 상수 KEY_AGREEMENT_INSTANCE = ""ECDH""",claude,2026-12-04T07:03:40Z
+6d8450093f20,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:40Z
+309b0ca5afb0,VULNERABLE,,"KeyFactory ""EC""",claude,2026-12-04T07:03:40Z
+0e01afe7176c,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:40Z
+92194dd04846,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""RSA""",claude,2026-12-04T07:03:40Z
+4e2967facc8f,VULNERABLE,,"KeyPairGenerator ""EC""",claude,2026-12-04T07:03:40Z
+8837e3f2df17,SAFE,algorithm,Mac(MAC API). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:40Z
+584df6ae3bb9,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:40Z
+1ddb3e1cf3ee,SAFE,algorithm,SecretKeyFactory. 같은 파일 상수 PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:40Z
+8ed1d7dd5422,SAFE,algorithm,SecretKeyFactory DES. 난독화된 코드지만 Java,claude,2026-12-04T07:03:40Z
+5e1c4e02feac,VULNERABLE,,"같은 파일 상수 SIGNATURE_ALGORITHM = ""SHA256withRSA""",claude,2026-12-04T07:03:40Z
+438ba057e703,SAFE,comment,"주석 처리된 코드 속 KeyFactory.getInstance(""EC"")",claude,2026-12-04T07:03:40Z
+bcb34ab05e2d,VULNERABLE,,"JMH @Param으로 필드 algorithm에 값이 들어감(파일 안에 초기값 없음). 쓰는 줄 78(KeyPairGenerator)·83(Signature)은 필드라 REVIEW이므로 값이 들어가는 이 줄에서 셈(Ed25519, Ed448)",claude,2026-12-04T07:03:40Z
+c8a052d9c2d2,VULNERABLE,,"JcaContentSignerBuilder(""SHA256withRSA"")(Bouncy Castle)에 취약 알고리즘을 넘김",claude,2026-12-04T07:03:41Z
+5bfb8c3d39e1,SAFE,value,지역 변수에 이름을 넣기만 함(가능한 값이 모두 이 메서드에 보임). 쓰는 줄 102·104(Signature.getInstance(jcaAlg))가 따로 후보,claude,2026-12-04T07:03:41Z
+9a08349e6a69,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""ECDH""",claude,2026-12-04T07:03:41Z
+f95181cd3d98,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:41Z
+5930c21dbfb5,VULNERABLE,,"KeyFactory ""EC""",claude,2026-12-04T07:03:41Z
+e857c46c8705,VULNERABLE,,"같은 파일 상수 KEY_GENERATION_ALGORITHM = ""RSASSA-PSS""(RSA)",claude,2026-12-04T07:03:41Z
+24b511a8902c,VULNERABLE,,"KeyPairGenerator ""EC""",claude,2026-12-04T07:03:41Z
+ac323cae6afe,SAFE,algorithm,Mac(MAC API). 알고리즘이 설정값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:41Z
+2438f65d922c,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:41Z
+0fc3d4f3c07e,SAFE,algorithm,MessageDigest(해시 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:41Z
+10103ceb772e,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-04T07:03:41Z
+e3a5da85614a,SAFE,algorithm,SecretKeyFactory(대칭키 API). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:41Z
+f0b2628bb52a,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA512,claude,2026-12-04T07:03:41Z
+4473b2021ce8,VULNERABLE,,"인자 타입이 같은 파일 enum Algorithm(toString을 바꾸지 않아 상수 이름이 곧 알고리즘)이고 값 8개(SHA1withDSA, SHA1withRSA, SHA256withRSA, NONEwithECDSA, SHA1·256·384·512withECDSA)가 모두 취약. enum 상수는 후보가 아니라 받는 줄에서 셈",claude,2026-12-05T02:50:30Z
+4e457010d26b,VULNERABLE,,"Signature ""SHA256withRSA""",claude,2026-12-04T07:03:41Z
+067c68eabd2d,SAFE,comment,"주석 처리된 코드 속 Cipher.getInstance(""AES"")",claude,2026-12-04T07:03:41Z
+916da643474d,SAFE,value,배열에 이름을 넣기만 함. 쓰는 줄 197(KeyFactory.getInstance(algorithm))이 따로 후보,claude,2026-12-04T07:03:41Z
+cc484fb42e00,SAFE,value,프로젝트 자체 메서드(다른 파일 상위 클래스의 setJavaAlgorithm)에 넘기기만 함. 이 파일만으로는 쓰임을 확인할 수 없음,claude,2026-12-04T07:03:41Z
+a19c39835d88,SAFE,value,OID를 알고리즘 이름으로 바꿔 return. 이 파일에서 이 반환값을 암호 API에 넣는 곳이 없음,claude,2026-12-04T07:03:41Z
+f0929e1f4143,SAFE,value,상수 정의만 함. 쓰는 줄 28·52(Cipher.getInstance)가 따로 후보,claude,2026-12-04T07:03:41Z
+dba2f50b0c6c,SAFE,not_crypto,"문자열 검색(currentCrypto.indexOf(""RSA"")). KeyFactory 호출은 410·412줄",claude,2026-12-04T07:03:41Z
+c35193015062,SAFE,value,protobuf 메시지 필드(setCryptoAlgo)에 이름을 넣기만 함. 암호 기능이 아님,claude,2026-12-04T07:03:41Z
+df5733bdcc7c,SAFE,algorithm,"같은 파일 상수 TRANSFORMATION = ""AES/GCM/NoPadding""",claude,2026-12-04T07:03:41Z
+33eb88be263f,VULNERABLE,,"KeyAgreement ""ECDH""(디컴파일된 앱 안의 Nimbus JOSE 코드. 암호 구현이 아니라 JCA를 쓰는 코드라 일반 코드로 라벨)",claude,2026-12-04T07:03:41Z
+975c1c0ced34,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""RSA""",claude,2026-12-04T07:03:41Z
+4af266593f30,SAFE,algorithm,KeyGenerator(대칭키 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:41Z
+5ba5b34a6aa6,VULNERABLE,,"같은 파일 상수 KEYPAIR_GENERATOR_INSTANCE = ""EC""",claude,2026-12-04T07:03:41Z
+e986abb8de98,VULNERABLE,,"KeyPairGenerator ""EC""",claude,2026-12-04T07:03:41Z
+e33e85009e1c,SAFE,algorithm,Mac(MAC API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:41Z
+b25630c82c08,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:41Z
+5501b70433eb,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-04T07:03:42Z
+aa514d9732ca,SAFE,algorithm,SecretKeyFactory(대칭키 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:42Z
+c53dc52dec67,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:42Z
+6bd1b68bdeda,VULNERABLE,,"같은 파일 상수 ALGORITHMS_SIGN = ""SHA1WithRSA""",claude,2026-12-04T07:03:42Z
+a8551b32ea20,VULNERABLE,,"Signature ""DSS""(JCA에서 SHA1withDSA의 다른 이름, DSA). 규칙은 못 잡음",claude,2026-12-04T07:03:42Z
+3cbf24bb3b77,SAFE,comment,"주석 처리된 코드 속 Cipher.getInstance(""AES/GCM/NoPadding"")",claude,2026-12-04T07:03:42Z
+09fe6b392417,SAFE,value,"필드 초기값. 이 파일에서는 getter로 돌려주기만 하고 암호 API에 넣지 않음(KeyFactory는 236·260줄에서 ""EC""를 직접 씀)",claude,2026-12-04T07:03:42Z
+81e033871b79,SAFE,value,상수 정의만 함. 쓰는 줄 219·244(Cipher.getInstance)가 따로 후보,claude,2026-12-04T07:03:42Z
+069bc7f103ae,VULNERABLE,,"상수를 같은 파일 sign·verify(144·203줄)에 넘기고, 받는 줄 105·164(Signature.getInstance(signatureName))는 인자라 REVIEW. 값이 들어가는 이 줄에서 셈",claude,2026-12-04T07:03:42Z
+ea93e9016689,SAFE,algorithm,"같은 파일 상수 TRANSFORMATION = ""AES/GCM/NoPadding""",claude,2026-12-04T07:03:42Z
+18af30e1a342,REVIEW,,"알고리즘이 상위 클래스(다른 파일)의 getJavaAlgorithm()에서 옴. 같은 파일 생성자 57줄이 setJavaAlgorithm(""ECDH"")로 넣지만 다른 파일을 거쳐서 확인할 수 없음",claude,2026-12-04T07:03:42Z
+d11783ec7c1a,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:42Z
+a61b56667c41,REVIEW,,알고리즘이 PEM에서 읽은 OID(실행 중 값),claude,2026-12-04T07:03:42Z
+6a1e968f5166,VULNERABLE,,"KeyFactory ""DH""",claude,2026-12-04T07:03:42Z
+07f153785cc8,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:42Z
+8e8d7679ee5f,SAFE,algorithm,KeyGenerator Blowfish,claude,2026-12-04T07:03:42Z
+ed57681b0e1d,REVIEW,,"public static 필드 ecStr(final 아님, 다른 파일에서 바꿀 수 있음). 값이 들어가는 12줄(""EC"")에서 셈(12줄도 후보)",claude,2026-12-04T07:03:42Z
+78f8148b6954,SAFE,algorithm,MessageDigest SHA-256,claude,2026-12-04T07:03:42Z
+670a8c7445df,VULNERABLE,,"같은 파일 상수 SIGNING_ALGORITHM = ""SHA1withRSA""",claude,2026-12-04T07:03:42Z
+b600c2567258,VULNERABLE,,"Signature ""SHA1withECDSA""",claude,2026-12-04T07:03:42Z
+3cb612e7d083,SAFE,comment,Javadoc 예시 속 Signature.getInstance(...),claude,2026-12-04T07:03:42Z
+ae5d59367d8c,SAFE,not_crypto,"문자열 비교(getAlgorithm().equals(""EC""))",claude,2026-12-04T07:03:42Z
+4f4444214013,VULNERABLE,,"JcaContentSignerBuilder(""SHA256withRSA"")(Bouncy Castle)에 취약 알고리즘을 넘김",claude,2026-12-04T07:03:42Z
+03b05364e2d4,VULNERABLE,,"keyFactory는 243줄에서 같은 파일 상수 KEY_ALGORITHM = ""RSA""로 만든 지역 변수라 getAlgorithm()은 항상 ""RSA"". RSA 암호화(Cipher)",claude,2026-12-05T02:50:30Z
+6d033d5f762f,VULNERABLE,,"KeyAgreement ""ECCDH""(BCFIPS, EC cofactor Diffie-Hellman). 규칙은 못 잡음",claude,2026-12-04T07:03:42Z
+d1007c6196dd,VULNERABLE,,"KeyFactory ""RSA""",claude,2026-12-04T07:03:42Z
+c05ddc7cbda9,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:42Z
+7e091f07da20,SAFE,algorithm,KeyGenerator AES,claude,2026-12-04T07:03:43Z
+510fc0c48c50,VULNERABLE,,"KeyPairGenerator ""EC""",claude,2026-12-04T07:03:43Z
+c0fd087fb9f0,SAFE,algorithm,MessageDigest SHA-512,claude,2026-12-04T07:03:43Z
+8420cef80142,REVIEW,,"알고리즘이 인증서에서 읽은 OID(getSigAlgOID(), 실행 중 값)",claude,2026-12-04T07:03:43Z
+d38dc4fce04f,VULNERABLE,,"Signature ""NONEwithRSA""",claude,2026-12-04T07:03:43Z
+53d5c8641013,SAFE,comment,"주석 처리된 코드 속 KeyPairGenerator.getInstance(""ECDH"", ""BC"")",claude,2026-12-04T07:03:43Z
+9f1da23710ca,SAFE,value,"상수 맵에 넣기만 함. 후보 문자열 ""EC""는 맵의 키(키 종류 이름)이고 조회·비교에만 씀",claude,2026-12-04T07:03:43Z
+f2fad02596c6,SAFE,value,상수 정의만 함. 쓰는 줄 197(KeyAgreement.getInstance)이 따로 후보,claude,2026-12-04T07:03:43Z
+0159968e07ce,SAFE,value,같은 파일 메서드의 return 값. 반환값은 JcaContentSignerBuilder(후보 API 밖)로만 들어가 세지 못하는 경우,claude,2026-12-04T07:03:43Z
+80d7ea643149,SAFE,algorithm,"같은 파일 상수 CIPHER_ALGORITHM_3DES = ""DESede/ECB/PKCS5Padding""",claude,2026-12-04T07:03:43Z
+0c906c03c490,SAFE,algorithm,Cipher DES/CBC,claude,2026-12-04T07:03:43Z
+1300515ebe47,VULNERABLE,,"KeyAgreement ""ECCDHUwithSHA256CKDF""(BC, EC unified Diffie-Hellman). 규칙은 못 잡음",claude,2026-12-04T07:03:43Z
+06fd325ceada,VULNERABLE,,"같은 파일 상수 KEY_ALGORITHM = ""RSA""",claude,2026-12-04T07:03:43Z
+e4b2b315db1b,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:43Z
+4f8b23fa9e84,REVIEW,,알고리즘이 메서드 인자(keyType),claude,2026-12-04T07:03:43Z
+fd17177afb98,VULNERABLE,,"KeyPairGenerator ""DH""",claude,2026-12-04T07:03:43Z
+a4a1a8f72e2c,SAFE,algorithm,Mac(MAC API). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:43Z
+4f7ad7ab0e35,SAFE,algorithm,MessageDigest(해시 API). SHA-256/384/512,claude,2026-12-04T07:03:43Z
+bc9b010a7563,SAFE,algorithm,SecretKeyFactory(대칭키 API). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:43Z
+02e90f68bf6d,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:43Z
+6bf014857976,VULNERABLE,,"Signature ""SHA1withECDSA""(SC)",claude,2026-12-04T07:03:43Z
+b8ca1b2c7f7d,SAFE,comment,주석 처리된 코드 속 KeyStore.getInstance(PROVIDER). 키 저장소라 알고리즘 아님,claude,2026-12-04T07:03:43Z
+677b5d9d8593,SAFE,value,OID를 키 종류 이름으로 바꿔 return(switch). 같은 파일 메서드의 반환값이라 쓰는 줄에서 셈,claude,2026-12-04T07:03:43Z
+2032d4971bf7,VULNERABLE,,"JDK sun.security.tools.keytool.CertAndKeyGen(""RSA"", ""SHA256withRSA"")을 리플렉션으로 만듦. 암호 도구에 취약 알고리즘을 넘김",claude,2026-12-04T07:03:43Z
+e617957cb536,SAFE,algorithm,Cipher AES/GCM,claude,2026-12-04T07:03:43Z
+0c2f22725584,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:44Z
+12a2e3b704f4,VULNERABLE,,"KeyFactory ""RSA""",claude,2026-12-04T07:03:44Z
+beae26675079,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:44Z
+d4a6576d79dd,SAFE,algorithm,KeyGenerator AES,claude,2026-12-04T07:03:44Z
+d9a2a999c768,SAFE,algorithm,Mac. 같은 파일 상수 HmacSHA256,claude,2026-12-04T07:03:44Z
+881b705db0bf,SAFE,algorithm,SecretKeyFactory(대칭키 API). 알고리즘이 실행 중 값이어도 공개키 암호가 아님,claude,2026-12-04T07:03:44Z
+6b49fcd6fc14,VULNERABLE,,"같은 파일 상수 SIGNING_ALGORITHM = ""SHA1withRSA""",claude,2026-12-04T07:03:44Z
+6943146e0816,VULNERABLE,,"Signature ""SHA256withECDSA""",claude,2026-12-04T07:03:44Z
+2c68ae9970c8,VULNERABLE,,"AlgorithmParameters.getInstance(""EC"")(JCA)에 취약 알고리즘을 넘김",claude,2026-12-04T07:03:44Z
+f03d6c2a2ced,SAFE,value,상수 정의만 함. 쓰는 줄 127·144(Signature.getInstance)가 따로 후보,claude,2026-12-04T07:03:44Z
+d0635ae03073,VULNERABLE,,"같은 파일 final 필드 transformation = ""RSA/ECB/PKCS1Padding""",claude,2026-12-04T07:03:44Z
+7daddee7ed15,SAFE,algorithm,Cipher AES/GCM,claude,2026-12-04T07:03:44Z
+a624436ac571,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:44Z
+d2bc1e77d2fa,VULNERABLE,,"같은 파일 상수 KEY_ALGORITHM = ""RSA""",claude,2026-12-04T07:03:44Z
+219b1af75569,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:44Z
+0e0664da40ea,VULNERABLE,,"같은 파일 상수 EDDSA_ALGORITHM_NAME = ""EdDSA""",claude,2026-12-04T07:03:44Z
+02ad06c594f7,SAFE,algorithm,SecretKeyFactory. 같은 파일 상수 PBKDF2withHMACSHA512,claude,2026-12-04T07:03:44Z
+55b10170b911,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:44Z
+fc599b6d39a3,VULNERABLE,,"Signature ""SHA256withECDSA""",claude,2026-12-04T07:03:44Z
+37899b904956,SAFE,not_crypto,"문자열 비교(""EC"".equalsIgnoreCase(keyType))",claude,2026-12-04T07:03:44Z
+dac35a41eb1d,SAFE,not_crypto,"문자열 비교(곡선 이름.equals(""Ed25519""))",claude,2026-12-04T07:03:44Z
+88e34483c2a2,VULNERABLE,,final 필드 algorithm에 생성자 분기로 값을 넣음(초기값이 아니라 상수로 보지 않음). 쓰는 줄 117(Signature.getInstance(signer.algorithm))은 다른 객체의 필드라 REVIEW이므로 값이 들어가는 이 줄에서 셈(기준 확인 필요),claude,2026-12-04T07:03:44Z
+8d76019d6991,SAFE,value,상수 정의만 함. 쓰는 줄 64·91(Signature.getInstance)이 따로 후보,claude,2026-12-04T07:03:44Z
+14c0c177f192,SAFE,algorithm,Cipher AES/GCM,claude,2026-12-04T07:03:45Z
+271d760f4b2c,VULNERABLE,,"같은 파일 상수 ALGORITHM = ""ECDH""",claude,2026-12-04T07:03:45Z
+492652eb0f37,VULNERABLE,,"KeyAgreement ""ECDH""",claude,2026-12-04T07:03:45Z
+8db3989af12c,REVIEW,,알고리즘이 CSR에서 읽은 OID(실행 중 값),claude,2026-12-04T07:03:45Z
+fb21365b3560,VULNERABLE,,"KeyFactory ""RSA""",claude,2026-12-04T07:03:45Z
+9623f0cb2351,SAFE,algorithm,KeyGenerator(대칭키 API). 다른 파일 상수 Standard.Algorithm.AES,claude,2026-12-04T07:03:45Z
+07078c978b6e,VULNERABLE,,"KeyPairGenerator ""Ed25519""(AndroidKeyStore)",claude,2026-12-04T07:03:45Z
+25531077d4c7,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:45Z
+38e3b971b0a9,SAFE,algorithm,MessageDigest. 같은 파일 상수 SHA-256,claude,2026-12-04T07:03:45Z
+52e7d0fd1693,SAFE,algorithm,SecretKeyFactory PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:45Z
+650d0c55b604,VULNERABLE,,"Signature ""SHA256withECDSA""(스캐너 시험용 예제 파일이지만 같은 기준)",claude,2026-12-04T07:03:45Z
+fdc3ec20acf9,SAFE,comment,"주석 처리된 코드 속 KeyFactory.getInstance(ALGORITHM, PROVIDER)",claude,2026-12-04T07:03:45Z
+366bbe276de3,VULNERABLE,,"""RSA""를 같은 파일 publicKey()에 넘기고, 받는 줄 248(KeyFactory.getInstance(algorithm))은 인자라 REVIEW. 값이 들어가는 이 줄에서 셈",claude,2026-12-04T07:03:45Z
+a69be08a90db,REVIEW,,다른 파일 상수(JCAConstants.KEY_AGREEMENT_ECDH). 이름으로는 ECDH로 짐작,claude,2026-12-04T07:03:45Z
+794ec8a84765,VULNERABLE,,"KeyAgreement ""DH""(BC)",claude,2026-12-04T07:03:45Z
+779d7390f62c,VULNERABLE,,"같은 파일 상수 KEY_ALGORITHM = ""RSA""",claude,2026-12-04T07:03:45Z
+46cf22bf4bbe,VULNERABLE,,"KeyFactory ""EC""",claude,2026-12-04T07:03:45Z
+0f24e4a29456,SAFE,algorithm,KeyGenerator AES(AndroidKeyStore),claude,2026-12-04T07:03:45Z
+fb1c3b210c4f,VULNERABLE,,"KeyPairGenerator ""DiffieHellman""",claude,2026-12-04T07:03:45Z
+0fd8b818ddc8,SAFE,algorithm,Mac HmacSHA256,claude,2026-12-04T07:03:45Z
+49bf819e0302,SAFE,algorithm,MessageDigest(해시 API). 알고리즘이 인자여도 공개키 암호가 아님,claude,2026-12-04T07:03:45Z
+f54bbd1847ea,SAFE,algorithm,MessageDigest MD5,claude,2026-12-04T07:03:45Z
+b2227dbf912d,SAFE,algorithm,SecretKeyFactory. 같은 파일 상수 PBKDF2WithHmacSHA256,claude,2026-12-04T07:03:46Z
+18c5d0430a24,REVIEW,,메서드 인자 signatureAlgorithm,claude,2026-12-05T03:05:38Z
+de74faf1ad64,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:38Z
+6ed0142ce0f9,REVIEW,,transformation이 다른 파일 메서드(Assembler.transformation)에서 옴. 패키지 symmetric과 SecretKeySpec으로 보아 대칭키로 짐작,claude,2026-12-05T03:05:38Z
+a8d22b00992e,REVIEW,,mBuilder.getAlgorithm()(빌더 값. 같은 파일 172줄과 같음),claude,2026-12-05T03:05:38Z
+1a1a5237c3f0,EXCLUDE,,Amazon Corretto Crypto Provider 소스의 사본(패키지 com.amazon.corretto.crypto.provider). 암호를 구현한 코드,claude,2026-12-05T03:05:38Z
+938853a16315,REVIEW,,필드 keyPairAlg가 생성자 인자로 상위 클래스(다른 파일)에 들어감,claude,2026-12-05T03:05:38Z
+6ca62b6f9d7d,REVIEW,,필드 keyAlgorithm이 빌더에서 들어옴(52줄),claude,2026-12-05T03:05:38Z
+8f9ad99e06d2,REVIEW,,생성자 인자 hashAlgorithmName,claude,2026-12-05T03:05:38Z
+2a95755e7147,REVIEW,,"필드 ALGO = ""AES/GCM/NoPadding""이 package-private이고 final이 아님(같은 패키지의 다른 파일에서 바꿀 수 있음). AES/GCM으로 짐작(기준 확인 필요)",claude,2026-12-05T03:05:38Z
+3d8683915578,VULNERABLE,,"같은 파일 메서드 algorithm()이 ""EC""를 돌려줌. KeyPairGenerator EC",claude,2026-12-05T03:05:39Z
+956b7fff0bb7,REVIEW,,"인증서에서 읽은 서명 알고리즘(certificate.getSigAlgName(), 실행 중 값)",claude,2026-12-05T03:05:39Z
+115eeec285fd,SAFE,algorithm,"바로 위에서 new SecretKeySpec(key, ""AES"")로 만든 지역 변수라 getAlgorithm()은 ""AES"". Cipher AES",claude,2026-12-05T03:05:39Z
+6420b9814fdb,REVIEW,,필드 keyEstAlgor가 생성자 인자로 들어옴,claude,2026-12-05T03:05:39Z
+23a98bae4527,VULNERABLE,,"같은 파일 상수 SUPPORTED_PRIVATE_KEY_ALGORITHMS(""RSA"", ""DSA"", ""EC"")를 돌며 KeyFactory로 개인키 복원",claude,2026-12-05T03:05:39Z
+eeab0f538c2f,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:39Z
+b4a1e0d972c0,VULNERABLE,,23줄과 같음. 인자 타입이 같은 파일 enum Algorithm이고 값 8개 모두 취약. 받는 줄에서 셈,claude,2026-12-05T03:05:39Z
+c4241d3bdc8b,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:39Z
+114583934caf,VULNERABLE,,"Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC(""EC"")로 키 쌍 생성(AndroidKeyStore)",claude,2026-12-05T03:05:39Z
+3154af6c4ae1,REVIEW,,final 필드 encryptAlgo가 생성자 인자로 들어옴(86줄). 클래스 이름 AESEncryptor로 보아 AES로 짐작,claude,2026-12-05T03:05:39Z
+e31feda0e1fb,REVIEW,,메서드 인자 algorithmIdentifier,claude,2026-12-05T03:05:39Z
+ba4d44f9ad25,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:39Z
+2548927b10d2,REVIEW,,"필드 field2 = ""AES/CBC/PKCS5Padding""이 package-private이고 final이 아님(같은 패키지에서 바꿀 수 있음). 지역 변수 두 번을 거쳐 씀. AES로 짐작(기준 확인 필요)",claude,2026-12-05T03:05:39Z
+95fcf706c605,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:39Z
+78e541c61b21,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:39Z
+cbef917eed19,REVIEW,,메서드 인자 signType(다른 파일 enum),claude,2026-12-05T03:05:39Z
+bc25f38d7ecc,REVIEW,,DER에서 읽은 OID로 정한 알고리즘(실행 중 값),claude,2026-12-05T03:05:39Z
+96097c64b573,REVIEW,,메서드 인자 publicKey의 getAlgorithm(),claude,2026-12-05T03:05:39Z
+bb3f66457153,REVIEW,,팩토리 메서드 인자 transformation이 필드로 들어옴,claude,2026-12-05T03:05:39Z
+d22ce8851dde,VULNERABLE,,"같은 파일 메서드 keyAlgorithm()이 ""EC"" 또는 ""RSA""만 돌려줌(그 밖은 예외)",claude,2026-12-05T03:05:39Z
+828d2fae0a25,REVIEW,,"JMH @Param 필드 algorithm. 값이 들어가는 67줄(""Ed25519"", ""Ed448"")에서 셈",claude,2026-12-05T03:05:39Z
+8fbc567e809d,VULNERABLE,,"keyFactory는 같은 메서드에서 같은 파일 상수 KEY_ALGORITHM = ""RSA""로 만듦. getAlgorithm()은 ""RSA"". RSA 암호화",claude,2026-12-05T03:05:40Z
+b5843db08ac1,REVIEW,,메서드 인자 publicKey의 getAlgorithm(),claude,2026-12-05T03:05:40Z
+6577bfd35c51,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:40Z
+ebe39cbe58c9,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:40Z
+a3920cb9c189,REVIEW,,"""SHA1with"" + 필드 mKey의 getAlgorithm()(실행 중 값). 개인키 서명이라 RSA·DSA·EC 중 하나로 짐작",claude,2026-12-05T03:05:40Z
+047e981ddcd9,REVIEW,,생성자 인자 transformation,claude,2026-12-05T03:05:40Z
+a686afaf8c0a,REVIEW,,생성자 인자 KeyPairGeneratorAlgorithmName,claude,2026-12-05T03:05:40Z
+c55b8c577179,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:40Z
+392822441fbc,REVIEW,,생성자 인자 KeyPairGeneratorAlgorithmName,claude,2026-12-05T03:05:40Z
+3bb3f5c6d295,REVIEW,,다른 파일 enum 값(PQCSignatureAlgorithms.MLDSA.getAlgorithm()). 이름과 MLDSAParameterSpec으로 보아 ML-DSA(안전)로 짐작,claude,2026-12-05T03:05:40Z
+df9ba59636f2,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:40Z
+23c59e872bf6,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:40Z
+f8d7bc7bfeee,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC로 키 쌍 생성,claude,2026-12-05T03:05:40Z
+2f25e4967c3b,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:40Z
+2d6ce1088f78,VULNERABLE,,"publicKey는 같은 메서드에서 KeyPairGenerator.getInstance(""DSA"")로 만든 키라 getAlgorithm()은 ""DSA"". DSA 서명 검증",claude,2026-12-05T03:05:40Z
+2389a3a0e373,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:40Z
+23b8d465a53d,REVIEW,,"clientId.keyAlgorithm(받은 객체의 값, 실행 중 값)",claude,2026-12-05T03:05:40Z
+511de938e20a,REVIEW,,같은 파일 메서드 jca()가 다른 파일 enum 값(Algorithm.SHA256WITHRSA 등)을 돌려줌. 이름으로는 RSA·ECDSA로 짐작,claude,2026-12-05T03:05:40Z
+2a74d024d247,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:40Z
+aaab56abb33f,REVIEW,,생성자 인자 algorithm(wycheproof 시험 코드),claude,2026-12-05T03:05:40Z
+e351fba90131,REVIEW,,transformation이 다른 파일 메서드(Assembler.transformation)에서 옴. 대칭키로 짐작(같은 파일 27줄과 같음),claude,2026-12-05T03:05:40Z
+be8e478d19eb,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:41Z
+72d8b4d5bef7,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_EC로 키 쌍 생성(secp256r1),claude,2026-12-05T03:05:41Z
+963a957fc973,REVIEW,,시험 벡터 객체의 필드 t.algorithm(생성자 인자로 들어옴),claude,2026-12-05T03:05:41Z
+e18aaf84b263,REVIEW,,final 필드 encryptAlgo가 생성자 인자로 들어옴. AES로 짐작(같은 파일 110줄과 같음),claude,2026-12-05T03:05:41Z
+09cd7ba6bc15,REVIEW,,final 필드 transformation이 생성자 인자로 들어옴. GCMParameterSpec으로 보아 AES-GCM으로 짐작,claude,2026-12-05T03:05:41Z
+58cb877edca8,VULNERABLE,,"지역 변수 keyPairAlgorithm은 같은 파일 상수 ""Ed25519"" 또는 ""RSA""뿐. 둘 다 취약",claude,2026-12-05T03:05:41Z
+ab3068bf2de0,REVIEW,,"필드 curve가 JWK에서 읽은 값(OKPCurve.fromCurve, 실행 중 값). 지원 곡선 X25519·X448로 보아 XDH로 짐작",claude,2026-12-05T03:05:41Z
+c51862a5a817,REVIEW,,메서드 인자 s(디컴파일된 코드),claude,2026-12-05T03:05:41Z
+af391248a7e0,REVIEW,,설정값(config.getAlgorithm()),claude,2026-12-05T03:05:41Z
+b0270c2bdbce,VULNERABLE,,"Caliper @Param 필드가 같은 파일 enum Algorithm(RSA, DSA)이고 toString을 바꾸지 않음. 값 모두 취약하고 enum 상수는 후보가 아니라 받는 줄에서 셈",claude,2026-12-05T03:05:41Z
+91bc20ca904d,REVIEW,,다른 파일 상수(ChainSignature.ALGORITHM). 예외 문구로 보아 Ed25519로 짐작,claude,2026-12-05T03:05:41Z
+ae293af1e7d2,REVIEW,,"private 메서드 인자 alg. 부르는 곳이 다른 파일 상수(SSHConstants.RSA_KEY_FACTORY_IDENTIFIER, ECDSA_KEY_FACTORY_IDENTIFIER)를 넘김. 이름으로는 RSA·ECDSA로 짐작",claude,2026-12-05T03:05:41Z
+f7fadebfcf8d,REVIEW,,다른 파일 enum 값(PQCSignatureAlgorithms.MLDSA.getAlgorithm()). ML-DSA(안전)로 짐작,claude,2026-12-05T03:05:41Z
+297758ce538a,REVIEW,,다른 파일 상수(ChainSignature.ALGORITHM). EdECPublicKeySpec(ED25519)로 보아 Ed25519로 짐작,claude,2026-12-05T03:05:41Z
+8fca62845ecc,REVIEW,,상수 DATA_TRANSFORMATION이 이 파일에 없음(다른 파일). 변수 이름 aesCBC로 보아 AES로 짐작,claude,2026-12-05T03:05:41Z
+88cede56b782,SAFE,algorithm,같은 파일 상수 TRANSFORMATION = Android 표준 상수 KEY_ALGORITHM_AES + GCM + NoPadding. Cipher AES/GCM,claude,2026-12-05T03:05:41Z
+9b4c4ad4bb14,REVIEW,,"roleOwner.keyAlgorithm(받은 객체의 값, 실행 중 값)",claude,2026-12-05T03:05:41Z
+ea4be988f527,VULNERABLE,,"같은 파일 메서드 getAlgorithms()가 같은 파일 상수 ""SHA256WithRSA"" 또는 ""SHA1WithRSA""만 돌려줌",claude,2026-12-05T03:05:41Z
+e9083c45bfd3,REVIEW,,DER에서 읽은 OID로 정한 알고리즘(실행 중 값),claude,2026-12-05T03:05:41Z
+0ca1664c3cf5,REVIEW,,필드 transformation(다른 파일 enum)의 getCode(). 클래스 이름 RsaCrypto로 보아 RSA로 짐작,claude,2026-12-05T03:05:41Z
+0e6a31989281,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:42Z
+12facad4045f,REVIEW,,메서드 인자 transformation,claude,2026-12-05T03:05:42Z
+f11547bf32a5,REVIEW,,메서드 인자 transformation(SM2·SMS4가 아니면 JCA로 넘김),claude,2026-12-05T03:05:42Z
+957abbfcc1a0,REVIEW,,final 필드 transformation이 생성자 인자로 들어옴,claude,2026-12-05T03:05:42Z
+ae1ec5b6aac8,REVIEW,,메서드 인자 encryptionMode(설정값). AES 키를 쓰므로 AES로 짐작,claude,2026-12-05T03:05:42Z
+8238688a0a97,REVIEW,,final 필드 transformation이 생성자 인자로 들어옴. GCMParameterSpec으로 보아 AES-GCM으로 짐작(같은 파일 41줄과 같음),claude,2026-12-05T03:05:42Z
+08a11cdd1435,REVIEW,,final 필드 mTransformation이 public 생성자 인자로 들어옴(기본값은 TRANSFORMATION_DEFAULT). AES 키를 쓰므로 AES로 짐작,claude,2026-12-05T03:05:42Z
+1fe2d006ab00,REVIEW,,메서드 인자 transformation,claude,2026-12-05T03:05:42Z
+17904736a4e5,REVIEW,,메서드 인자 transformation. 키가 RSAPublicKey라 RSA로 짐작(번들된 MySQL Connector/J 소스),claude,2026-12-05T03:05:42Z
+bca630f10476,REVIEW,,생성자 인자 transformation,claude,2026-12-05T03:05:42Z
+5c746694dd68,REVIEW,,"메서드 인자 transformation(null이면 ""AES"")",claude,2026-12-05T03:05:42Z
+b8830dd193fd,REVIEW,,필드 transformation(다른 파일 enum)의 getCode(). 클래스 이름 RsaCrypto로 보아 RSA로 짐작,claude,2026-12-05T03:05:42Z
+13d32afcd90a,REVIEW,,생성자 인자 transformation. 개인키로 복호화하므로 RSA로 짐작,claude,2026-12-05T03:05:42Z
+f5301b8d05d8,REVIEW,,팩토리 메서드 인자 transformation이 필드로 들어옴,claude,2026-12-05T03:05:42Z
+f894aaade15d,REVIEW,,final 필드 mTransformation이 public 생성자 인자로 들어옴. AES 키를 쓰므로 AES로 짐작(같은 파일 46줄과 같음),claude,2026-12-05T03:05:42Z
+ebae8ec3942f,REVIEW,,메서드 인자 transformation,claude,2026-12-05T03:05:42Z
+f18f5ef89829,VULNERABLE,,RSA-OAEP 암호화(OAEPEncoding + RSAEngine),claude,2026-12-01T07:19:40Z
+31e9c9f74bf6,VULNERABLE,,"같은 파일 메서드 factory()가 ""RSA"", ""Ed25519"", ""EC""만 돌려줌(그 밖은 null로 먼저 끝남)",claude,2026-12-05T03:05:42Z
+6ac72b761339,REVIEW,,"option(""generator"", ""EC"")는 이 파일에 정의가 없는 설정 읽기(기본값 ""EC""). EC로 짐작",claude,2026-12-05T03:05:42Z
+9ee9798d0892,REVIEW,,다른 파일 메서드(JavaAlgorithm.getJavaAlgorithm)에 메서드 인자 sigAlgName을 넘긴 값,claude,2026-12-05T03:05:43Z
+73ae5b8ad669,REVIEW,,"PKCS#8 암호화 정보에서 읽은 알고리즘(pInfo.getAlgName(), 실행 중 값). PBE로 짐작",claude,2026-12-05T03:05:43Z
+16dde2893467,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:43Z
+8f365880598a,REVIEW,,"private 메서드 인자 encryptionName. 같은 파일 492줄이 ""ECDSA""를 넘기므로 그 줄에서 셈(492줄도 후보)",claude,2026-12-05T03:05:43Z
+3798b9179841,REVIEW,,"받은 메시지의 필드(incoming.signatureAlgorithm, 실행 중 값)",claude,2026-12-05T03:05:43Z
+422e668ecb85,REVIEW,,필드 transformation이 setter(transformation())로 들어옴. 클래스 이름 AesCipher로 보아 AES로 짐작,claude,2026-12-05T03:05:43Z
+bc4df8845976,REVIEW,,메서드 인자 keyAgreementAlgorithm(같은 파일 264줄과 같음),claude,2026-12-05T03:05:43Z
+01e5ebb57a27,REVIEW,,필드 algorithm이 빌더에서 들어옴(53줄),claude,2026-12-05T03:05:43Z
+ef20565070c1,REVIEW,,"변수 algorithm이 이 파일에 정의되지 않음(스캐너 시험용 예제의 ""literal 아님"" 경우)",claude,2026-12-05T03:05:43Z
+a387a668f5a5,REVIEW,,"인증서에서 읽은 서명 알고리즘(getSigAlgName(), 실행 중 값)",claude,2026-12-05T03:05:43Z
+1b0925f0a3ad,REVIEW,,필드 keyAlgorithm이 빌더에서 들어옴(52줄),claude,2026-12-05T03:05:43Z
+ce925eff69ed,REVIEW,,필드 keyAlgorithm이 빌더에서 들어옴(52줄),claude,2026-12-05T03:05:43Z
+5acf17b9acbe,REVIEW,,같은 파일 메서드 getPBEAlgorithm()이 암호화된 개인키 정보에서 읽은 값(실행 중 값). PBE로 짐작(Tomcat 소스 사본의 빌드 결과 폴더),claude,2026-12-05T03:05:43Z
+17c62e49f7df,VULNERABLE,,"keyFactory는 같은 메서드에서 KeyFactory.getInstance(""DH"")로 만듦. getAlgorithm()은 ""DH"". DH 키 합의",claude,2026-12-05T03:05:43Z
+0fd90b03de4b,VULNERABLE,,"지역 변수 algorithm은 ""SHA256withRSA"" 또는 ""SHA1withRSA""뿐(그 밖은 예외). RSA 서명 검증",claude,2026-12-05T03:05:43Z
+5882cff0ff9b,REVIEW,,다른 파일 메서드(AlgorithmTools.getSignAlgOidFromDigestAndKey)가 키 알고리즘(실행 중 값)으로 정한 OID,claude,2026-12-05T03:05:43Z
+a58c45e83dd1,REVIEW,,"필드 keyAlgorithm(초기값 ""RSA"")에 setter가 있음. 값이 들어가는 61줄에서 셈(61줄도 후보)",claude,2026-12-05T03:05:43Z
+d98e28e62511,REVIEW,,"필드 field1 = ""AES""가 package-private이고 final이 아님(같은 패키지에서 바꿀 수 있음). AES로 짐작(기준 확인 필요)",claude,2026-12-05T03:05:43Z
+8aa33780e871,VULNERABLE,,지역 변수 algo는 같은 파일 메서드 getSignatureAlgorithmForParams()의 반환값으로 SHA256·384·512withECDSA뿐,claude,2026-12-05T03:05:43Z
+c03924c28628,REVIEW,,"필드 encryptAlgorithm(초기값 ""RSA/ECB/OAEPWithSHA-1AndMGF1Padding"")에 setter가 있음. 값이 들어가는 63줄에서 셈(63줄도 후보)",claude,2026-12-05T03:05:44Z
+1245a0fdc9bf,VULNERABLE,,"keyFactory는 같은 메서드에서 같은 파일 상수 KEY_ALGORITHM = ""RSA""로 만듦. getAlgorithm()은 ""RSA"". RSA 복호화",claude,2026-12-05T03:05:44Z
+d193183e0aad,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:44Z
+8fb1025b9cfc,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:44Z
+5061fd2ef12e,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:44Z
+f721b9a5914e,REVIEW,,"필드 field1 = ""AES""(package-private이고 final이 아님)를 지역 변수 두 번을 거쳐 씀. AES로 짐작(기준 확인 필요)",claude,2026-12-05T03:05:44Z
+e72f5858981e,VULNERABLE,,"keyFactory는 같은 메서드에서 KeyFactory.getInstance(""DH"")로 만듦. getAlgorithm()은 ""DH"". DH 키 쌍 생성",claude,2026-12-05T03:05:44Z
+0b6c79c45eba,REVIEW,,public 메서드 인자 algorithmName(wycheproof 시험 코드),claude,2026-12-05T03:05:44Z
+2fea708c59b3,SAFE,algorithm,같은 파일 private enum Algorithm의 변환 이름이 AES/CBC 또는 DESede/CBC뿐. Cipher 대칭키,claude,2026-12-05T03:05:44Z
+de12247af951,VULNERABLE,,"지역 변수 algorithm은 같은 줄 위 배열 {""RSA"", ""DSA"", ""EC""}의 값뿐. KeyFactory로 개인키 복원",claude,2026-12-05T03:05:44Z
+ca6ea296628f,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:44Z
+c9c3e484a7df,REVIEW,,메서드 인자 pk의 getAlgorithm(),claude,2026-12-05T03:05:44Z
+2babcdb5d63b,REVIEW,,"인증서에서 읽은 서명 알고리즘(getSigAlgName(), 실행 중 값)",claude,2026-12-05T03:05:44Z
+da9400fb8867,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:44Z
+0616843c566b,REVIEW,,메서드 인자 signType(다른 파일 enum),claude,2026-12-05T03:05:44Z
+45864d6d3965,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:44Z
+104130c80530,VULNERABLE,,"curve는 바로 위에서 같은 파일 상수 목록 SUPPORTED_EDDSA_CURVES(""ed25519"", ""x25519"")에 있는지 확인한 값뿐. 둘 다 취약",claude,2026-12-05T03:05:44Z
+0d9c8b7631a9,REVIEW,,final 필드 transformation이 생성자 인자로 들어옴(데이터셋 저장소에 든 Camel 소스),claude,2026-12-05T03:05:45Z
+685fbede407c,REVIEW,,생성자 인자 hashAlgorithmName,claude,2026-12-05T03:05:45Z
+868d3f19daa2,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:45Z
+bcc54f5233ab,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:45Z
+ae02cbd8d52f,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:45Z
+b18cb0c59f98,REVIEW,,"받은 메시지의 필드(incoming.signatureAlgorithm, 실행 중 값)",claude,2026-12-05T03:05:45Z
+77b5dd7f35eb,REVIEW,,필드 keyAlg가 생성자 인자로 들어옴,claude,2026-12-05T03:05:45Z
+f27474b91b36,REVIEW,,"private 메서드 인자 algorithm. 같은 파일 86줄(""SHA256withECDSA"", 후보)과 89줄(""SHA256withECDSAinP1363Format"", 후보 아님)이 넘김. 86줄에서 셈",claude,2026-12-05T03:05:45Z
+2ec6b0397749,VULNERABLE,,Android 표준 상수 KeyProperties.KEY_ALGORITHM_RSA로 키 쌍 생성(AndroidKeyStore),claude,2026-12-05T03:05:45Z
+d9e3c1b9a662,REVIEW,,메서드 인자 signatureAlgorithm,claude,2026-12-05T03:05:45Z
+022d9aaca219,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:45Z
+f57244ec840c,REVIEW,,메서드 인자 keyType,claude,2026-12-05T03:05:45Z
+6b7d3b28f32e,REVIEW,,CSR의 공개키 정보에서 읽은 OID(실행 중 값),claude,2026-12-05T03:05:45Z
+8dc92f57faa8,REVIEW,,private 메서드 인자 signatureName,claude,2026-12-05T03:05:45Z
+fb0c6feeb057,REVIEW,,메서드 인자 keyAlgorithm,claude,2026-12-05T03:05:45Z
+4e7f4f566dca,REVIEW,,private 메서드 인자 algorithm,claude,2026-12-05T03:05:45Z
+7abf3268c119,REVIEW,,메서드 인자 privateKey의 getAlgorithm(),claude,2026-12-05T03:05:45Z
+b19c151844e8,VULNERABLE,,"privateKey는 같은 메서드에서 KeyPairGenerator.getInstance(""DSA"")로 만든 키라 getAlgorithm()은 ""DSA"". DSA 서명",claude,2026-12-05T03:05:46Z
+ecf271e8af7f,REVIEW,,"메서드 인자 transformation. 키를 KeyFactory.getInstance(""RSA"")로 만들어서 RSA로 짐작",claude,2026-12-05T03:05:46Z
+9beca6542685,REVIEW,,메서드 인자 algorithmIdentifier,claude,2026-12-05T03:05:46Z
+0c9eb7c6a8d8,REVIEW,,메서드 인자 keyAlgorithm(Tomcat 소스 사본의 빌드 결과 폴더),claude,2026-12-05T03:05:46Z
+135f6182f550,REVIEW,,"인증서에서 읽은 서명 OID(getSigAlgOID(), 실행 중 값)",claude,2026-12-05T03:05:46Z
+e13d363e349f,REVIEW,,"지역 변수 algoritmo에 실행 중 값(clave.getAlgorithm())이 섞임. 값이 들어가는 108줄(""SHA256withECDSA"")에서 셈(108줄도 후보)",claude,2026-12-05T03:05:46Z
+c3bbedd68b38,REVIEW,,"인증서에서 읽은 서명 알고리즘(getSigAlgName(), 실행 중 값)",claude,2026-12-05T03:05:46Z
+62af253ad7fa,REVIEW,,다른 객체의 필드 signer.algorithm. 값이 들어가는 38·39줄(생성자 분기)에서 셈(둘 다 후보),claude,2026-12-05T03:05:46Z
+18271812b7b6,REVIEW,,"JMH @Param 필드 algorithm. 값이 들어가는 67줄(""Ed25519"", ""Ed448"")에서 셈",claude,2026-12-05T03:05:46Z
+ad272a78beb6,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:46Z
+1562c07aafcd,VULNERABLE,,지역 변수 algo는 같은 파일 메서드 getSignatureAlgorithmForParams()의 반환값으로 SHA256·384·512withECDSA뿐,claude,2026-12-05T03:05:46Z
+0d5079899ede,REVIEW,,시험 벡터 객체의 필드 t.algorithm(wycheproof 시험 코드),claude,2026-12-05T03:05:46Z
+e0acbfe76d29,VULNERABLE,,"keyFactory는 같은 메서드에서 같은 파일 상수 KEY_ALGORITHM_RSA = ""RSA""로 만듦. getAlgorithm()은 ""RSA"". RSA 복호화",claude,2026-12-05T03:05:46Z
+7d039d2199e8,REVIEW,,시험 벡터 객체의 필드 t.algorithm(wycheproof 시험 코드),claude,2026-12-05T03:05:46Z
+9fab97266210,REVIEW,,메서드 인자 algorithm. AES 키를 쓰므로 AES로 짐작,claude,2026-12-05T03:05:46Z
+08eb455b3126,REVIEW,,final 필드 transformation이 생성자 인자로 들어옴(데이터셋 저장소에 든 Camel 소스),claude,2026-12-05T03:05:46Z
+9e09ce5ba554,REVIEW,,메서드 인자 encryptionMode(설정값). AES 키를 쓰므로 AES로 짐작,claude,2026-12-05T03:05:46Z
+34f851b0e309,REVIEW,,"필드 ALGO = ""AES/GCM/NoPadding""이 package-private이고 final이 아님. AES/GCM으로 짐작(기준 확인 필요, 같은 파일 79줄과 같음)",claude,2026-12-05T03:05:47Z
+1a63df7f629f,REVIEW,,필드 cipherAlg가 생성자 인자로 상위 클래스(다른 파일)에 들어감. GCMParameterSpec으로 보아 AES-GCM으로 짐작,claude,2026-12-05T03:05:47Z
+4f403abe5be5,REVIEW,,private 메서드 인자 transformation. 부르는 곳(149줄)이 key.getAlgorithm()(실행 중 값)을 넘김,claude,2026-12-05T03:05:47Z
+2c385bcb0fef,REVIEW,,"암호화된 개인키 정보에서 읽은 알고리즘(epki.getAlgName(), 실행 중 값). PBE로 짐작",claude,2026-12-05T03:05:47Z
+94f19cdeb61c,REVIEW,,"option(""agreement"", ""ECDH"")는 이 파일에 정의가 없는 설정 읽기(기본값 ""ECDH""). ECDH로 짐작",claude,2026-12-05T03:05:47Z
+fe8ca40b155d,REVIEW,,필드 signatureSpec이 setter(setCryptoSpecs)로 들어옴,claude,2026-12-05T03:05:47Z
+bce7ac9d4e20,EXCLUDE,,JDK sun.security.ssl.JsseJce 사본(패키지 이름만 바꿈). 암호를 구현한 코드(같은 파일 174·180·186줄과 같음),claude,2026-12-05T03:05:47Z
+6ee53f433e85,REVIEW,,"public 메서드 인자 algorithm(wycheproof 시험 코드). 같은 파일에서 ""ECDH""를 넘기는 줄이 따로 후보",claude,2026-12-05T03:05:47Z
+12c715a4c728,VULNERABLE,,"같은 파일 메서드 ecTpmToBc()가 ""ECDSA"" 또는 ""ECDH""만 돌려줌(그 밖은 예외)",claude,2026-12-05T03:05:47Z
+e096906d03fd,VULNERABLE,,"지역 변수 alg는 같은 줄 위 목록 List.of(""RSA"", ""EC"", ""Ed25519"", ""Ed448"")의 값뿐. 모두 취약",claude,2026-12-05T03:05:47Z
+c68f5ce114c5,REVIEW,,메서드 인자 algorithm(X25519·X448이 아닐 때의 나머지 분기),claude,2026-12-05T03:05:47Z
+47e88eb1d721,REVIEW,,private 메서드 인자 transformation. AES 키를 쓰므로 AES로 짐작,claude,2026-12-05T03:05:47Z
+6e4149f89293,REVIEW,,필드 keyAlgorithm이 빌더에서 들어옴(52줄),claude,2026-12-05T03:05:47Z
+5ab7a19f4ef7,REVIEW,,다른 파일 메서드(AlgorithmTools.getSignAlgOidFromDigestAndKey)가 키 알고리즘(실행 중 값)으로 정한 OID,claude,2026-12-05T03:05:47Z
+9809c93699a3,REVIEW,,빌더 값(builder.getSignature()),claude,2026-12-05T03:05:47Z
+3410a2bdb806,REVIEW,,필드 algorithm이 빌더에서 들어옴(53줄),claude,2026-12-05T03:05:47Z
+c7f5039c6e9c,REVIEW,,"필드 keyAlgorithm(초기값 ""RSA"")에 setter가 있음. 값이 들어가는 61줄에서 셈",claude,2026-12-05T03:05:48Z
+c2f84f84e91b,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:48Z
+0f92019c39ad,REVIEW,,"복호화한 키 정보에서 읽은 알고리즘(keySpec.getAlgorithm(), 실행 중 값)",claude,2026-12-05T03:05:48Z
+7e89b67b427e,REVIEW,,메서드 인자 keyPairEnum(다른 파일 enum)의 getAlg(). SM2 분기가 있음,claude,2026-12-05T03:05:48Z
+366383195b4a,REVIEW,,"키 쌍 설정에서 읽은 서명 알고리즘(keyPair.signatureAlgorithm(), 실행 중 값)",claude,2026-12-05T03:05:48Z
+fc6b1b594d56,REVIEW,,"필드 encryptAlgorithm(초기값 ""RSA/ECB/OAEPWithSHA-1AndMGF1Padding"")에 setter가 있음. 값이 들어가는 63줄에서 셈",claude,2026-12-05T03:05:48Z
+7bc8bd026bd1,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:48Z
+29c4cfc0379f,REVIEW,,메서드 인자 keyAlgorithm(Tomcat 소스 사본),claude,2026-12-05T03:05:48Z
+0ab0ba6e3b15,REVIEW,,메서드 인자 keyAlgorithm(Tomcat 소스 사본의 빌드 결과 폴더),claude,2026-12-05T03:05:48Z
+8880ffc47650,REVIEW,,메서드 인자 signAlgorithm. 키가 DSA라 DSA 서명으로 짐작,claude,2026-12-05T03:05:48Z
+c06046e9de7a,REVIEW,,"개인키 정보의 OID로 고른 다른 파일 enum 값(algEnum.getAlg(), 실행 중 값)",claude,2026-12-05T03:05:48Z
+d30294099c5b,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:48Z
+1692a5f1afff,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:48Z
+9bda38b55a38,REVIEW,,private 메서드 인자 algorithm,claude,2026-12-05T03:05:48Z
+e895b6598ec3,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:48Z
+21c5cedab270,REVIEW,,키 저장소 인증서의 공개키 getAlgorithm()(실행 중 값). 위에서 RSA로 만들 수 있어 RSA로 짐작,claude,2026-12-05T03:05:49Z
+bf7ec5af8f98,VULNERABLE,,"지역 변수 algorithm은 같은 줄 위 배열 {""RSA"", ""DSA"", ""EC""}의 값뿐(Tomcat 소스 사본의 빌드 결과 폴더)",claude,2026-12-05T03:05:49Z
+6d8ff134d2ec,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:49Z
+9a6c75c08a63,REVIEW,,private 메서드 인자 signatureName,claude,2026-12-05T03:05:49Z
+3ec4bd0c80c4,VULNERABLE,,"지역 변수 algorithm은 같은 줄 위 배열 {""RSA"", ""DSA"", ""EC""}의 값뿐(Tomcat 소스 사본의 빌드 결과 폴더)",claude,2026-12-05T03:05:49Z
+7c9563d321bd,REVIEW,,메서드 인자 algorithm,claude,2026-12-05T03:05:49Z
+e0070c9c418b,REVIEW,,메서드 인자 algo,claude,2026-12-05T03:05:49Z
+f8c14994374f,REVIEW,,다른 파일 enum 값(EncryptType.RSA.getType()). 이름으로는 RSA로 짐작,claude,2026-12-05T03:05:49Z
+ee1ec1c45437,REVIEW,,다른 파일 enum 값(KeyPairGeneratorAlgorithm.DIFFIE_HELLMAN.getAlgorithm()). 이름으로는 DH로 짐작,claude,2026-12-05T03:05:49Z
+69141e8bb25a,VULNERABLE,,"같은 파일 메서드 signatureAlgFromKey()가 ""SHA256withRSA"" 또는 ""SHA256withECDSA""만 돌려줌(그 밖은 예외)",claude,2026-12-05T03:05:49Z
