@@ -5,7 +5,7 @@ Java 코드에서 양자컴퓨터에 취약한 공개키 암호(RSA, 타원곡�
 
 ## 실행
 
-Python 3.10 이상(Semgrep 1.186.0의 요구 사항)과 Semgrep 1.186.0이 필요하다(`pip install semgrep==1.186.0`). 그 밖의 패키지는 쓰지 않는다.
+Python 3.10 이상(Semgrep 1.186.0의 요구 사항)과 Semgrep 1.186.0이 필요하다(`pip install -r tools/diagnosis/requirements.txt`). 다른 버전으로 돌리면 스캐너는 경고를 내고, 버전 확인 시험은 로컬에서는 건너뛰지만 CI(`CI` 환경변수가 있을 때)에서는 실패한다. 그 밖의 패키지는 쓰지 않는다.
 
 ```bash
 python3 tools/diagnosis/scan.py <폴더 또는 파일>                      # 화면에 요약과 목록

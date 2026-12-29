@@ -81,9 +81,19 @@ class CasesTest(unittest.TestCase):
             else:
                 self.assertTrue(f.expression, f)
 
-    def test_재현_정보(self):
-        self.assertEqual(EXPECTED_SEMGREP_VERSION, self.report.semgrep_version)
+    def test_규칙_해시(self):
         self.assertEqual(rules_sha256(), self.report.rules_sha256)
+
+    def test_semgrep_버전(self):
+        """CI에서는 고정한 버전(requirements.txt)으로 도는지 반드시 확인한다.
+        로컬에서 다른 버전이 깔려 있으면 실패 대신 건너뛰고 이유를 보여 준다(스캐너도 이때 경고만 낸다)."""
+        actual = self.report.semgrep_version
+        if actual != EXPECTED_SEMGREP_VERSION and not os.environ.get("CI"):
+            self.skipTest(
+                f"Semgrep {actual}로 실행함. 규칙은 {EXPECTED_SEMGREP_VERSION}에서 시험함. "
+                "`pip install -r tools/diagnosis/requirements.txt`로 맞출 것"
+            )
+        self.assertEqual(EXPECTED_SEMGREP_VERSION, actual)
 
 
 @unittest.skipUnless(shutil.which("semgrep"), "semgrep 없음")

@@ -114,8 +114,8 @@ jobs:
           python-version: '3.12'
 
       # 규칙 결과가 버전에 따라 달라질 수 있어 로컬에서 시험한 버전으로 고정한다
-      - name: Semgrep 설치 (1.186.0)
-        run: python -m pip install --disable-pip-version-check semgrep==1.186.0
+      - name: Semgrep 설치 (tools/diagnosis/requirements.txt에 고정한 버전)
+        run: python -m pip install --disable-pip-version-check -r tools/diagnosis/requirements.txt
 
       - name: 진단 규칙 시험
         run: bash tools/diagnosis/run-tests.sh
