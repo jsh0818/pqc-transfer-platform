@@ -72,6 +72,26 @@ class GatewayAuthFilterTest {
 	}
 
 	@Test
+	void 통과한_요청에만_확인한_신원을_넘긴다() throws Exception {
+		MockHttpServletRequest passed = signedRequest();
+		run(passed, new MockHttpServletResponse());
+		assertEquals(new GatewayCaller(1001, AdrTestVector.MODE, AdrTestVector.REQUEST_HASH), GatewayCaller.of(passed));
+
+		// 헤더 서명은 맞지만 본문이 다르면(5단계) 신원도 남기지 않는다
+		MockHttpServletRequest tampered = signedRequest();
+		tampered.setContent(AdrTestVector.BODY_JSON.replace("1500000", "9500000").getBytes(StandardCharsets.UTF_8));
+		expectRejected(tampered);
+		assertNull(tampered.getAttribute(GatewayCaller.ATTRIBUTE));
+	}
+
+	@Test
+	void 확인을_건너뛰는_경로에서는_X_Pqc_헤더가_있어도_신원이_없다() throws Exception {
+		MockHttpServletRequest request = sign(new MockHttpServletRequest("POST", "/v1/transfers/52001/approvals"));
+		assertNotNull(run(request, new MockHttpServletResponse()).getRequest());
+		assertNull(request.getAttribute(GatewayCaller.ATTRIBUTE));
+	}
+
+	@Test
 	void 헤더가_없으면_401() throws Exception {
 		expectRejected(new MockHttpServletRequest("POST", AdrTestVector.PATH));
 	}

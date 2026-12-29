@@ -52,6 +52,11 @@ public class Account {
 		return accountNo;
 	}
 
+	/** 동결(FROZEN)이 아닌가. */
+	public boolean isActive() {
+		return "ACTIVE".equals(status);
+	}
+
 	public long getBalance() {
 		return balance;
 	}

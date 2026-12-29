@@ -64,9 +64,13 @@ public class GatewayAuthFilter extends OncePerRequestFilter {
 				chain.doFilter(request, response);
 				return;
 			}
-			Verified verified = verifier.verifyHeaders(request.getMethod(), uri, headers(request));
+			Headers headers = headers(request);
+			Verified verified = verifier.verifyHeaders(request.getMethod(), uri, headers);
 			body = readBody(request, verified.kid());
 			verifier.verifyBody(verified, body);
+			// 1~5단계를 모두 통과한 값만 컨트롤러에 넘긴다
+			request.setAttribute(GatewayCaller.ATTRIBUTE, new GatewayCaller(Long.parseLong(headers.corporationId()),
+					headers.cryptoMode(), headers.requestHash()));
 		}
 		catch (GatewayAuthException e) {
 			reject(response, e);

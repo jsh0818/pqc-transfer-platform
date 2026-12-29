@@ -37,8 +37,17 @@ class ApprovalRulesTest {
 		assertEquals(1, ApprovalRules.requiredApprovals(shuffled, 50_000_000));
 	}
 
+	/** ADR-0005: 정책을 빠뜨린 것이 "승인 불필요"로 읽히면 안 된다. */
 	@Test
-	void 정책이_없으면_승인이_필요없다() {
-		assertEquals(0, ApprovalRules.requiredApprovals(List.of(), 1_000_000_000));
+	void 정책이_없으면_승인_1명이_필요하다() {
+		assertEquals(1, ApprovalRules.requiredApprovals(List.of(), 1));
+		assertEquals(1, ApprovalRules.requiredApprovals(List.of(), 1_000_000_000));
+	}
+
+	@Test
+	void 가장_낮은_구간보다_작은_금액도_승인_1명이_필요하다() {
+		List<ApprovalPolicy> noZeroTier = List.of(new ApprovalPolicy(1L, 10_000_000, 2));
+		assertEquals(1, ApprovalRules.requiredApprovals(noZeroTier, 9_999_999));
+		assertEquals(2, ApprovalRules.requiredApprovals(noZeroTier, 10_000_000));
 	}
 }
