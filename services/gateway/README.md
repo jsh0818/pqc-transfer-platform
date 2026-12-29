@@ -58,7 +58,7 @@ X-Pqc-Gateway-Signature: v1=<키 ID>:<64자 hex>   # 게이트웨이 서명(아�
 
 | 변수 | 뜻 |
 | --- | --- |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | nonce 저장소. 비밀번호는 기본값이 없어서 없으면 시작하지 않는다(T9) |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | nonce 저장소. 비밀번호가 없거나 비어 있으면 시작하지 않는다(T9) |
 | `TRANSFER_API_URL` | 이체 API 주소(기본 `http://localhost:8081`). 경로는 붙이지 않는다(게이트웨이 서명에 경로 `/v1/transfers`가 들어간다) |
 | `GATEWAY_TRANSFER_API_HMAC_KID` | 게이트웨이 서명 키 ID. 영문 소문자, 숫자, `-`로 1~32자(헤더와 이체 API 키 목록의 구분자 `:` `,`가 섞이지 않게) |
 | `GATEWAY_TRANSFER_API_HMAC_KEY` | 게이트웨이 서명 키. 32바이트 이상 무작위 값의 base64. 이체 API에도 같은 키 ID와 키를 넣는다(`PQC_GATEWAY_HMAC_KEYS=<키 ID>:<base64>`). 키 ID나 키가 없으면 시작하지 않는다(T9) |
