@@ -181,7 +181,7 @@ document.querySelectorAll('button[data-l]').forEach(b=>b.onclick=()=>label(b.dat
 $('skip').onclick=()=>cur&&next(cur.id);
 $('prev').onclick=async()=>{if(!cur)return;try{const d=await call(`/api/prev?split=${split()}&before=${cur.id}`);if(d.item)show(d);}catch(e){$('msg').textContent=e.message;}};
 $('split').onchange=()=>next();
-document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  const m={'1':['VULNERABLE'],'2':['SAFE','algorithm'],'4':['SAFE','value'],'5':['SAFE','comment'],'6':['SAFE','not_crypto'],
   '3':['REVIEW'],'0':['EXCLUDE']}[e.key];if(m)label(m[0],m[1]);});
 next();

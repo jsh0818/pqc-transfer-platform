@@ -433,6 +433,13 @@ class LabelServerTest(unittest.TestCase):
         self.assertEqual(200, status)
         self.assertNotIn(b"innerHTML", page)
 
+    def test_단축키는_조합키와_누르고_있기를_무시한다(self):
+        # Ctrl·Cmd+숫자(탭 이동)나 키를 누르고 있어 반복되는 입력으로 라벨이 저장되지 않게 한다
+        handler = PAGE[PAGE.index("addEventListener('keydown'"):]
+        handler = handler[:handler.index("});")]
+        for guard in ("e.ctrlKey", "e.metaKey", "e.altKey", "e.repeat"):
+            self.assertIn(guard, handler)
+
 
 class AgreementTest(unittest.TestCase):
     def test_kappa(self):
@@ -459,6 +466,7 @@ class AgreementTest(unittest.TestCase):
             self.assertEqual(2, r["both"])
             self.assertEqual(0.5, r["agreement"])
             self.assertEqual([test[1]], [x["id"] for x in r["disagreements"]])
+            self.assertEqual([], r["safe_reason_disagreements"])  # 라벨이 다른 것은 위 목록에만
             self.assertEqual(3, agree(datasets, "A", "B")["both"])
             out = finalize(datasets, train=["A"], test=["A", "B"])
             self.assertEqual(1, out["pending"])  # 불일치는 resolved.csv가 있어야 들어감
@@ -471,6 +479,19 @@ class AgreementTest(unittest.TestCase):
             self.assertIn("SAFE,algorithm,test", final)
             self.assertIn("resolved", final)
             self.assertNotIn("getInstance", final)
+
+    def test_둘_다_SAFE인데_이유가_다르면_id를_보여_주고_finalize는_보류한다(self):
+        with tempfile.TemporaryDirectory() as d:
+            datasets, raw = make_dataset(Path(d), {"o/t": JAVA_RSA}, {"o/t": "test"})
+            cid = extract(datasets, raw, rule_findings={}, log=lambda *_: None)[0]["id"]
+            Store(datasets, raw, "A").save(cid, "SAFE", "", "value")
+            Store(datasets, raw, "B").save(cid, "SAFE", "메모", "algorithm")
+            r = agree(datasets, "A", "B", split="test")
+            self.assertEqual(1.0, r["agreement"])  # 관문(라벨 일치율)에는 일치로 센다
+            self.assertEqual([], r["disagreements"])
+            self.assertEqual([{"id": cid, "A": "value", "B": "algorithm", "A_note": "", "B_note": "메모"}],
+                             r["safe_reason_disagreements"])
+            self.assertEqual(1, finalize(datasets, train=["A"], test=["A", "B"])["pending"])
 
     def test_시험_세트는_시험_담당_라벨만_쓰고_Claude_라벨은_넣지_않는다(self):
         with tempfile.TemporaryDirectory() as d:

@@ -120,6 +120,8 @@
 - 미만이면 불일치 항목을 같이 보고 1-1절 기준을 고친다. Claude가 학습 세트 라벨을 새 기준으로 다시 보고, 아직 아무도 보지 않은 시험 세트 항목으로 다시 잰다. 불일치를 확인한 항목으로 다시 재면 답을 알고 맞히는 셈이라 일치율이 부풀려진다
 
 **최종 라벨**: `dataset.py finalize --train claude --test <사람> <팀원>`. 학습 세트는 Claude 라벨만, 시험 세트는 사람 라벨만 쓰고, `labels/resolved.csv`에 있으면 그것을 쓴다.
+- `labels/resolved.csv`의 열은 `id`, `label`, `safe_reason`(`SAFE`일 때만), `note`다. 한 항목에 한 줄이다
+- 담당끼리 라벨이 다른 것(`agree`의 `disagreements`)과, 둘 다 `SAFE`인데 이유 유형이 다른 것(`agree`의 `safe_reason_disagreements`)은 여기에 합의한 값을 적어야 `finalize`에 들어간다. 적기 전에는 `pending`으로 센다. 이유 유형이 다른 것은 일치율 관문에서는 일치로 센다
 
 **일치율 기록**
 

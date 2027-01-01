@@ -45,6 +45,11 @@ def agree(datasets_dir: Path, a: str, b: str, split: str | None = None) -> dict:
             if la[i]["label"] == lb[i]["label"] == "SAFE"]
     disagreements = [{"id": i, a: la[i]["label"], b: lb[i]["label"], f"{a}_note": la[i]["note"],
                       f"{b}_note": lb[i]["note"]} for i in both if la[i]["label"] != lb[i]["label"]]
+    # finalize는 이것도 합의(resolved.csv)가 있어야 넣으므로, 고칠 id를 라벨 불일치와 함께 보여 준다
+    safe_reason_disagreements = [{"id": i, a: la[i].get("safe_reason", ""), b: lb[i].get("safe_reason", ""),
+                                  f"{a}_note": la[i]["note"], f"{b}_note": lb[i]["note"]} for i in both
+                                 if la[i]["label"] == lb[i]["label"] == "SAFE"
+                                 and la[i].get("safe_reason", "") != lb[i].get("safe_reason", "")]
     return {
         "split": split or "all",
         "both": len(both),
@@ -53,6 +58,7 @@ def agree(datasets_dir: Path, a: str, b: str, split: str | None = None) -> dict:
         "safe_reason_agreement": (sum(x == y for x, y in safe) / len(safe)) if safe else None,
         "confusion": {f"{x}/{y}": n for (x, y), n in sorted(confusion.items())},
         "disagreements": disagreements,
+        "safe_reason_disagreements": safe_reason_disagreements,
     }
 
 
