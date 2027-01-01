@@ -54,11 +54,31 @@ $env:PQC_GATEWAY_HMAC_KEYS = "gw-local:" + [Convert]::ToBase64String($bytes)
 `POST /v1/transfers` (명세: `docs/api/openapi.yaml`의 `createTransfer`, 규칙: ADR-0005). 게이트웨이만 부른다(위 HMAC 필요).
 
 - 본문은 `transfer` 객체뿐이다(`security`는 게이트웨이가 뗀다). 항목 제약은 게이트웨이와 같고 여기서 한 번 더 확인한다.
-- 새로 접수하면 201 `0000`. 승인 수가 0이면 `APPROVED`, 1 이상이면 `PENDING_APPROVAL`이다.
+- 새로 접수하면 201 `0000`. 승인 수가 0이면 원장에 바로 기록하고 `POSTED`, 1 이상이면 `PENDING_APPROVAL`이다.
 - 같은 키·같은 내용은 200 `E2001`과 기존 이체, 같은 키·다른 내용은 409 `E2011`.
 - 출금 계좌가 없거나, 다른 기업 것이거나, 동결이면 모두 422 `E2005`. 기업의 `SYSTEM` 계정을 비활성화해도 새 접수가 `E2005`로 막힌다(로그에는 이유가 남는다).
 - 정책 구간이 없는 금액은 승인 1명이 필요하다. 소액을 자동 승인하려면 `amount_from = 0`, `required_approvals = 0` 구간을 넣는다.
-- **아직 없는 것**: 잔액 확인(`E2002`)과 원장 기록(`POSTED`)은 원장 구현 때, 한도(`E2004`)는 W4에 만든다.
+- 잔액이 모자라면 422 `E2002`. 승인을 기다릴 이체도 접수할 때 확인한다. 거부된 요청은 저장하지 않아 같은 키로 다시 보낼 수 있다.
+- **아직 없는 것**: 한도(`E2004`)는 W4에 만든다.
+
+## 원장 기록 (ADR-0006)
+
+`LedgerService`가 접수(승인 불필요) 또는 마지막 승인과 **같은 트랜잭션**에서 전표, 분개(차변·대변), 잔액을 쓴다.
+
+- 우리 은행 코드는 환경변수 `PQC_BANK_CODE`(숫자 3자리, 기본 `999`는 이 프로젝트의 가상 코드)다. `to_bank_code`가 이 값이면 입금 계좌를 우리 DB에서 찾고, 없거나 동결이면 422 `E2012`, 출금 계좌와 같으면 400 `E1000`이다.
+- 마지막 승인 때 잔액이 모자라거나 계좌가 동결이면 승인은 남고 이체는 `FAILED`가 된다. 이유는 `transfer_request.failure_code`에 있다.
+- **계좌를 SQL로 직접 넣을 때** 잔액만 적으면 원장과 어긋난다. 처음 잔액은 `OPENING` 전표(차변 `GL-OPENING`, 대변 고객 계좌)와 함께 넣는다. 시험용 예는 `LedgerTestData.openAccount`에 있다.
+- V3 마이그레이션은 기존 잔액에 `OPENING` 전표를 만들고, `APPROVED`에서 멈춰 있던 이체를 접수 순서대로 기록하거나 `FAILED`로 바꾼다. 원장 합계가 잔액보다 큰 계좌나 전표 없는 `POSTED`가 있으면 적용을 멈춘다.
+
+잔액과 원장이 맞는지 보는 SQL(결과가 없어야 한다):
+
+```sql
+SELECT a.id, a.balance, COALESCE(SUM(CASE e.side WHEN 'CREDIT' THEN e.amount ELSE -e.amount END), 0) AS ledger
+  FROM account a LEFT JOIN ledger_entry e ON e.account_id = a.id
+ WHERE a.kind = 'CUSTOMER'
+ GROUP BY a.id, a.balance
+HAVING a.balance <> COALESCE(SUM(CASE e.side WHEN 'CREDIT' THEN e.amount ELSE -e.amount END), 0);
+```
 
 ## 결재 API
 

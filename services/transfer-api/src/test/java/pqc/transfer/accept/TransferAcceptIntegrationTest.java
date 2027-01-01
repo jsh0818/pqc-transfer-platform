@@ -113,16 +113,18 @@ class TransferAcceptIntegrationTest {
 	}
 
 	@Test
-	void 소액은_바로_APPROVED로_접수되고_모든_값이_저장된다() throws Exception {
+	void 소액은_바로_POSTED로_접수되고_모든_값이_저장된다() throws Exception {
 		Instant before = Instant.now();
 		send(corpId, body(KEY, 1_500_000)).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.result_code").value("0000"))
-				.andExpect(jsonPath("$.status").value("APPROVED"));
+				.andExpect(jsonPath("$.status").value("POSTED"));
 
 		TransferRequest t = transfers.findByCorporationIdAndIdempotencyKey(corpId, KEY).orElseThrow();
 		assertEquals(accounts.findByAccountNoAndCorporationId(ACCOUNT, corpId).orElseThrow().getId(), t.getFromAccountId());
 		assertEquals(1_500_000, t.getAmount());
 		assertEquals(0, t.getRequiredApprovals());
+		assertEquals(1_000_000_000L - 1_500_000, jdbc.queryForObject("SELECT balance FROM account WHERE account_no = ?",
+				Long.class, ACCOUNT));
 		assertEquals("HYBRID", t.getCryptoModeUsed());
 		assertEquals(64, t.getRequestHash().length());
 		assertEquals(users.findByCorporationIdAndRole(corpId, UserRole.SYSTEM).orElseThrow().getId(), t.getMakerUserId());
@@ -160,7 +162,7 @@ class TransferAcceptIntegrationTest {
 		send(corpId, body(KEY, 1_500_000)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.result_code").value("E2001"))
 				.andExpect(jsonPath("$.transfer_id").value(first.getId()))
-				.andExpect(jsonPath("$.status").value("APPROVED"))
+				.andExpect(jsonPath("$.status").value("POSTED"))
 				.andExpect(jsonPath("$.processed_at").value(first.getRequestedAt()
 						.truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()));
 		assertEquals(1, count(corpId));

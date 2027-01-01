@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import pqc.transfer.domain.Account;
 import pqc.transfer.domain.AppUser;
 import pqc.transfer.domain.Approval;
@@ -26,6 +27,7 @@ import pqc.transfer.domain.Decision;
 import pqc.transfer.domain.TransferRequest;
 import pqc.transfer.domain.TransferStatus;
 import pqc.transfer.domain.UserRole;
+import pqc.transfer.ledger.LedgerTestData;
 import pqc.transfer.repository.AccountRepository;
 import pqc.transfer.repository.AppUserRepository;
 import pqc.transfer.repository.ApprovalPolicyRepository;
@@ -40,6 +42,7 @@ import pqc.transfer.repository.TransferRequestRepository;
  */
 @EnabledIfEnvironmentVariable(named = "POSTGRES_PASSWORD", matches = ".+")
 @SpringBootTest
+@Import(LedgerTestData.class)
 class ApprovalConcurrencyTest {
 
 	@Autowired
@@ -56,13 +59,14 @@ class ApprovalConcurrencyTest {
 	TransferRequestRepository transfers;
 	@Autowired
 	ApprovalRepository approvals;
+	@Autowired
+	LedgerTestData data;
 
 	Corporation corp;
 	long makerId;
 	long checker1Id;
 	long checker2Id;
 	Account account;
-	ApprovalPolicy policy;
 	long transferId;
 
 	@BeforeEach
@@ -73,24 +77,18 @@ class ApprovalConcurrencyTest {
 		checker1Id = users.save(new AppUser(corp.getId(), "c1" + unique, UserRole.CHECKER)).getId();
 		checker2Id = users.save(new AppUser(corp.getId(), "c2" + unique, UserRole.CHECKER)).getId();
 		account = accounts.save(new Account(corp.getId(), unique, 1_000_000_000L));
-		policy = policies.save(new ApprovalPolicy(corp.getId(), 10_000_000, 2)); // 1천만 원 이상은 승인 2명
+		policies.save(new ApprovalPolicy(corp.getId(), 10_000_000, 2)); // 1천만 원 이상은 승인 2명
 		transferId = transfers.save(new TransferRequest(corp.getId(), "KEY-" + unique, account.getId(), "088",
 				"1109876543210", 15_000_000, TransferStatus.PENDING_APPROVAL, 2, makerId, "hash", "LEGACY")).getId();
 	}
 
 	@AfterEach
 	void 정리() {
-		approvals.deleteAll(approvals.findByTransferIdOrderByStepNo(transferId));
-		transfers.deleteById(transferId);
-		policies.delete(policy);
-		accounts.delete(account);
-		// 기업을 만들 때 DB가 SYSTEM 계정도 만들므로(V2), 만든 사람 셋만이 아니라 기업의 사용자를 모두 지운다
-		users.deleteAll(users.findByCorporationId(corp.getId()));
-		corporations.deleteById(corp.getId());
+		data.deleteCorporation(corp.getId());
 	}
 
 	@Test
-	void 필요_승인이_2명일_때_두_결재자가_동시에_승인하면_APPROVED는_한_번만_된다() throws Exception {
+	void 필요_승인이_2명일_때_두_결재자가_동시에_승인해도_원장_기록은_한_번만_된다() throws Exception {
 		List<Object> results = runTogether(
 				() -> service.decide(transferId, checker1Id, Decision.APPROVED, null),
 				() -> service.decide(transferId, checker2Id, Decision.APPROVED, null));
@@ -98,13 +96,14 @@ class ApprovalConcurrencyTest {
 		List<ApprovalResult> ok = results.stream().filter(ApprovalResult.class::isInstance)
 				.map(ApprovalResult.class::cast).toList();
 		assertEquals(2, ok.size(), "둘 다 성공해야 한다: " + results);
-		assertEquals(1, ok.stream().filter(r -> r.status() == TransferStatus.APPROVED).count());
+		assertEquals(1, ok.stream().filter(r -> r.status() == TransferStatus.POSTED).count());
 		assertEquals(1, ok.stream().filter(r -> r.status() == TransferStatus.PENDING_APPROVAL).count());
 
-		assertEquals(TransferStatus.APPROVED, transfers.findById(transferId).orElseThrow().getStatus());
+		assertEquals(TransferStatus.POSTED, transfers.findById(transferId).orElseThrow().getStatus());
 		List<Integer> steps = approvals.findByTransferIdOrderByStepNo(transferId).stream()
 				.map(Approval::getStepNo).toList();
 		assertEquals(List.of(1, 2), steps);
+		assertEquals(1_000_000_000L - 15_000_000, data.balance(account.getId()));
 	}
 
 	@Test

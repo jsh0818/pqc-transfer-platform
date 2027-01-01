@@ -11,6 +11,8 @@ spring:
     open-in-view: false
 
 pqc:
+  # 우리 은행 코드(3자리). to_bank_code가 이 값이면 입금 계좌를 우리 DB에서 찾는다(ADR-0006). 기본값은 이 프로젝트의 가상 코드다
+  bank-code: ${PQC_BANK_CODE:999}
   gateway:
     # 게이트웨이 HMAC 키 "키ID:base64,..."(ADR-0004). 기본값(키)을 두지 않는다. 없으면 게이트웨이 경로는 모두 401 (T9)
     hmac-keys: ${PQC_GATEWAY_HMAC_KEYS:}

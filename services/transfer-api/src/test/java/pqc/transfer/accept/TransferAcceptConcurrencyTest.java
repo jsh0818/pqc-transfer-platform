@@ -16,11 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import pqc.transfer.approval.ErrorCode;
 import pqc.transfer.domain.Account;
 import pqc.transfer.domain.Corporation;
+import pqc.transfer.ledger.LedgerTestData;
 import pqc.transfer.repository.AccountRepository;
 import pqc.transfer.repository.CorporationRepository;
 
@@ -30,6 +32,7 @@ import pqc.transfer.repository.CorporationRepository;
  */
 @EnabledIfEnvironmentVariable(named = "POSTGRES_PASSWORD", matches = ".+")
 @SpringBootTest
+@Import(LedgerTestData.class)
 class TransferAcceptConcurrencyTest {
 
 	/** DB 연결 풀(기본 10)보다 많게 둬서, 연결을 기다리는 요청이 섞여도 결과가 같은지 본다. */
@@ -45,6 +48,8 @@ class TransferAcceptConcurrencyTest {
 	JdbcTemplate jdbc;
 	@Autowired
 	TransactionTemplate tx;
+	@Autowired
+	LedgerTestData data;
 
 	long corpId;
 	String accountNo;
@@ -59,10 +64,7 @@ class TransferAcceptConcurrencyTest {
 
 	@AfterEach
 	void 정리() {
-		for (String table : List.of("transfer_request", "account", "app_user")) { // 기업을 만들면 SYSTEM 사용자도 생긴다
-			jdbc.update("DELETE FROM " + table + " WHERE corporation_id = ?", corpId);
-		}
-		jdbc.update("DELETE FROM corporation WHERE id = ?", corpId);
+		data.deleteCorporation(corpId);
 	}
 
 	AcceptCommand command(String hash, long amount) {
