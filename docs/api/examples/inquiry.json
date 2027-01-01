@@ -1,0 +1,12 @@
+{
+  "security": {
+    "crypto_mode": "LEGACY",
+    "session_id": "s-7f3a9c21",
+    "timestamp": "2026-11-23T06:10:40Z",
+    "nonce": "4b8d0e2f6a1c7359",
+    "signatures": [
+      { "alg": "RSA", "kid": "acme-rsa-2026-01", "value": "BASE64_RSA_SIGNATURE" }
+    ]
+  },
+  "inquiry": { "transfer_id": 52001, "corporation_id": 1001 }
+}
