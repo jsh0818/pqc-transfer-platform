@@ -49,6 +49,17 @@ $env:PQC_GATEWAY_HMAC_KEYS = "gw-local:" + [Convert]::ToBase64String($bytes)
 
 시험 값(키, 본문, 서명)은 ADR-0004 "시험 값" 표에 있고, `GatewayRequestVerifierTest`가 그 값으로 확인한다.
 
+## 이체 접수 API
+
+`POST /v1/transfers` (명세: `docs/api/openapi.yaml`의 `createTransfer`, 규칙: ADR-0005). 게이트웨이만 부른다(위 HMAC 필요).
+
+- 본문은 `transfer` 객체뿐이다(`security`는 게이트웨이가 뗀다). 항목 제약은 게이트웨이와 같고 여기서 한 번 더 확인한다.
+- 새로 접수하면 201 `0000`. 승인 수가 0이면 `APPROVED`, 1 이상이면 `PENDING_APPROVAL`이다.
+- 같은 키·같은 내용은 200 `E2001`과 기존 이체, 같은 키·다른 내용은 409 `E2011`.
+- 출금 계좌가 없거나, 다른 기업 것이거나, 동결이면 모두 422 `E2005`. 기업의 `SYSTEM` 계정을 비활성화해도 새 접수가 `E2005`로 막힌다(로그에는 이유가 남는다).
+- 정책 구간이 없는 금액은 승인 1명이 필요하다. 소액을 자동 승인하려면 `amount_from = 0`, `required_approvals = 0` 구간을 넣는다.
+- **아직 없는 것**: 잔액 확인(`E2002`)과 원장 기록(`POSTED`)은 원장 구현 때, 한도(`E2004`)는 W4에 만든다.
+
 ## 결재 API
 
 `POST /v1/transfers/{transferId}/approvals` (명세: `docs/api/openapi.yaml`의 `decideApproval`)

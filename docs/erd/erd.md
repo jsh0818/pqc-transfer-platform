@@ -3,6 +3,7 @@
 > 목적: 이체 한 건이 DB에 어떻게 기록되는지 정한다. 이체 API, 결재 엔진, 원장, 대사 배치가 모두 이 구조를 쓴다.
 > v0.2 변경: 위협 T13(내부자 단독 정책 변경) 대응으로 `policy_change_request` 테이블과 규칙 R8~R10을 추가했다.
 > v0.3 변경(V2, 2026-11-30): `transfer_request`에 `corporation_id`와 `required_approvals`를 추가하고, 멱등성 키를 기업 안에서 유일하게 바꿨다(R1, ADR-0002). 기업별 `SYSTEM` 계정을 추가했다(ADR-0003). 규칙 R11, R12를 추가했다.
+> 2026-12-29: 스키마는 그대로 두고 `transfer_request.requested_at`의 뜻(서버 접수 시각)과 5장 10번을 정했다(ADR-0005).
 > 상태: 초안. 팀원과 검토해 W1 말 "계약 확정"에서 고정한다. 고정 후 변경은 서로 알린다(PR + ADR).
 > DB: PostgreSQL. 스키마 변경은 Flyway 마이그레이션 파일로만 한다.
 
@@ -68,7 +69,7 @@ erDiagram
         bigint maker_user_id FK "FK(maker_user_id, corporation_id)"
         varchar request_hash "요청 본문 해시"
         varchar crypto_mode_used "처리에 쓴 모드"
-        timestamp requested_at
+        timestamp requested_at "서버가 접수한 시각(전문의 requested_at 아님)"
     }
     APPROVAL {
         bigint id PK
@@ -169,7 +170,7 @@ stateDiagram-v2
 
 | 번호 | 규칙 | 막는 방법 |
 | --- | --- | --- |
-| R1 | 한 기업 안에서 같은 `idempotency_key`는 한 번만 처리 | `UNIQUE (corporation_id, idempotency_key)`(V2). 중복 요청은 같은 기업의 기존 결과만 돌려줌. 다른 기업과 키가 겹쳐도 서로 영향이 없다(ADR-0002) |
+| R1 | 한 기업 안에서 같은 `idempotency_key`는 한 번만 처리 | `UNIQUE (corporation_id, idempotency_key)`(V2). 중복 요청은 같은 기업의 기존 결과만 돌려줌(`E2001`). `request_hash`가 다르면 `E2011`(ADR-0005). 다른 기업과 키가 겹쳐도 서로 영향이 없다(ADR-0002) |
 | R2 | 한 전표의 차변 합계 = 대변 합계 | 전표 확정 시 서비스에서 검증 + 대사 배치에서 재검증 |
 | R3 | 원장은 수정·삭제하지 않는다 | `ledger_entry`에 UPDATE·DELETE 권한을 주지 않음. 정정은 역분개 |
 | R4 | 만든 사람과 승인한 사람은 달라야 한다 | `approval.checker_user_id <> transfer_request.maker_user_id`를 서비스 검증 + 가능하면 DB 제약 |
@@ -193,4 +194,4 @@ stateDiagram-v2
 7. 승인할 수 있는 관리자가 한 명뿐인 기업은 정책을 바꿀 수 없다. 의도된 동작이지만, 데모 데이터에 관리자를 2명 이상 만들어 둔다.
 8. 정책 변경 요청이 오래 처리되지 않을 때 만료시킬지(`EXPIRED` 상태 추가). 초안은 만료 없이 둔다.
 9. 구·신 모드를 함께 허용하는 전환 기간(위협 모델 T10)의 종료 시각을 어디에 저장할지(예: `corporation.transition_until`). W5~W6 무중단 전환 설계 때 정한다.
-10. 어떤 정책 구간에도 들지 않는 금액의 필요 승인 수. `ApprovalRules`는 0(승인 불필요)으로 보고, 0이면 접수 즉시 `APPROVED`가 된다. W3 이체 접수 구현 때 기업마다 0원 구간을 반드시 두게 할지 정한다.
+10. ~~어떤 정책 구간에도 들지 않는 금액의 필요 승인 수~~ → 1명으로 정함(ADR-0005). 승인 없이 보내려면 0명 구간을 정책에 직접 넣는다. 그래서 소액을 자동 승인하려는 기업은 `amount_from = 0`, `required_approvals = 0` 구간이 필요하다

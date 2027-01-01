@@ -58,6 +58,10 @@ public class TransferRequest {
 	@Column(name = "crypto_mode_used", nullable = false, updatable = false)
 	private String cryptoModeUsed;
 
+	/**
+	 * 서버가 접수한 시각. 전문의 transfer.requested_at(기업이 요청을 만든 시각)과 이름은 같지만 다른 값이다.
+	 * 전문의 값은 따로 저장하지 않고 request_hash에만 들어간다(message-spec 2-2).
+	 */
 	@Column(name = "requested_at", nullable = false, updatable = false)
 	private Instant requestedAt = Instant.now();
 
@@ -124,5 +128,17 @@ public class TransferRequest {
 
 	public Long getMakerUserId() {
 		return makerUserId;
+	}
+
+	public String getRequestHash() {
+		return requestHash;
+	}
+
+	public String getCryptoModeUsed() {
+		return cryptoModeUsed;
+	}
+
+	public Instant getRequestedAt() {
+		return requestedAt;
 	}
 }

@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import pqc.transfer.accept.AcceptException;
 import pqc.transfer.approval.ApprovalException;
 import pqc.transfer.approval.ErrorCode;
 
@@ -30,6 +31,20 @@ public class ApiErrorHandler {
 		ErrorCode code = e.getErrorCode();
 		log.info("결재 거부: {}", code.code());
 		return body(HttpStatus.valueOf(code.httpStatus()), new ErrorBody(code.code(), code.message()));
+	}
+
+	@ExceptionHandler(AcceptException.class)
+	ResponseEntity<ErrorBody> accept(AcceptException e) {
+		ErrorCode code = e.getErrorCode();
+		log.info("접수 거부: {}", code.code());
+		return body(HttpStatus.valueOf(code.httpStatus()), new ErrorBody(code.code(), code.message()));
+	}
+
+	/** 계약과 다른 본문. 어느 항목인지는 로그에만 남긴다. */
+	@ExceptionHandler(InvalidRequestException.class)
+	ResponseEntity<ErrorBody> invalidRequest(InvalidRequestException e) {
+		log.info("형식 오류: {}", e.getMessage());
+		return invalid();
 	}
 
 	/** 깨진 JSON, 빈 본문, 모르는 항목, decision의 허용되지 않은 값 등 본문을 읽지 못한 경우. */
