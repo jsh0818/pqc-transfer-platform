@@ -1,5 +1,6 @@
 package pqc.crypto;
 
+import org.bouncycastle.crypto.RuntimeCryptoException;
 import org.bouncycastle.crypto.digests.SHA256Digest;
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator;
 import org.bouncycastle.crypto.params.HKDFParameters;
@@ -14,11 +15,13 @@ import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayOutputStream;
+import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.interfaces.RSAKey;
 import java.security.spec.MGF1ParameterSpec;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -123,14 +126,24 @@ public final class KeyExchange {
                 }
                 try {
                     secrets.put(ct.alg(), switch (ct.alg()) {
-                        case RSA_OAEP -> rsaOaep(Cipher.DECRYPT_MODE, own).doFinal(ct.value());
+                        case RSA_OAEP -> {
+                            // BC는 모듈러스보다 긴 입력에 ArrayIndexOutOfBoundsException을, 길이는 같아도 값이 모듈러스 이상이면
+                            // DataLengthException을 던진다(둘 다 검사 예외가 아님). 캡슐은 항상 모듈러스 길이(RSA-2048이면 256바이트)이고
+                            // 값은 모듈러스보다 작으므로 복원 전에 둘 다 확인한다
+                            if (own instanceof RSAKey rsa && (ct.value().length != (rsa.getModulus().bitLength() + 7) / 8
+                                    || new BigInteger(1, ct.value()).compareTo(rsa.getModulus()) >= 0)) {
+                                throw new VerificationException("RSA-OAEP 캡슐 길이·값 오류: " + ct.value().length + "바이트, kid=" + ct.kid());
+                            }
+                            yield rsaOaep(Cipher.DECRYPT_MODE, own).doFinal(ct.value());
+                        }
                         case ML_KEM -> {
                             KeyGenerator kg = KeyGenerator.getInstance("ML-KEM", Providers.BC);
                             kg.init(new KEMExtractSpec(own, ct.value(), "AES", SECRET_BYTES * 8));
                             yield kg.generateKey().getEncoded();
                         }
                     });
-                } catch (GeneralSecurityException | IllegalArgumentException e) {
+                } catch (GeneralSecurityException | IllegalArgumentException | RuntimeCryptoException e) {
+                    // RuntimeCryptoException: 위 확인으로 막지 못한 BC 내부 입력 오류도 500이 아니라 검증 실패로 둔다
                     throw new VerificationException(ct.alg().id() + " 캡슐 복원 실패: kid=" + ct.kid(), e);
                 }
             }

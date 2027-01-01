@@ -3,6 +3,7 @@ package pqc.crypto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -149,6 +150,28 @@ class KeyExchangeTest {
         List<KemCiphertext> pqc = new ArrayList<>(corporation.initiate(CryptoMode.PQC, TestKeys.KEM_KIDS).ciphertexts());
         pqc.add(pqc.get(0));
         assertThrows(VerificationException.class, () -> gateway.accept(CryptoMode.PQC, pqc));
+    }
+
+    /** BC는 모듈러스보다 긴 RSA 입력에 검사 예외가 아닌 ArrayIndexOutOfBoundsException을 던진다. 그대로 새면 호출자가 500이 된다. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 255, 257, 512, 1088})
+    void RSA_캡슐_길이가_모듈러스와_다르면_거부(int length) {
+        KemCiphertext ct = new KemCiphertext(KemAlg.RSA_OAEP, TestKeys.KEM_KIDS.get(KemAlg.RSA_OAEP), new byte[length]);
+        assertThrows(VerificationException.class, () -> gateway.accept(CryptoMode.LEGACY, List.of(ct)));
+    }
+
+    /** 길이는 맞아도 값이 모듈러스 이상이면 BC가 DataLengthException(검사 예외 아님)을 던진다. */
+    @Test
+    void RSA_캡슐_값이_모듈러스_이상이면_거부() {
+        String kid = TestKeys.KEM_KIDS.get(KemAlg.RSA_OAEP);
+        byte[] ff = new byte[256];
+        java.util.Arrays.fill(ff, (byte) 0xFF);
+        byte[] modulus = ((java.security.interfaces.RSAKey) TestKeys.gatewaySide().publicKey(kid)).getModulus().toByteArray();
+        byte[] exact = java.util.Arrays.copyOfRange(modulus, modulus.length - 256, modulus.length); // 부호 바이트 제거
+        for (byte[] v : new byte[][] {ff, exact}) {
+            assertThrows(VerificationException.class,
+                    () -> gateway.accept(CryptoMode.LEGACY, List.of(new KemCiphertext(KemAlg.RSA_OAEP, kid, v))));
+        }
     }
 
     @Test
