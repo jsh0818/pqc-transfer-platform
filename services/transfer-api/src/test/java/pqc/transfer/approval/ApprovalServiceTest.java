@@ -152,14 +152,14 @@ class ApprovalServiceTest {
 	}
 
 	@Test
-	void 필요한_승인_수가_차야_승인된다() {
+	void 필요한_승인_수가_차야_기록된다() {
 		ApprovalResult first = service.decide(transferId, checker1Id, Decision.APPROVED, null);
 		assertEquals(TransferStatus.PENDING_APPROVAL, first.status());
 		assertEquals(1, first.approvedCount());
 		assertEquals(2, first.requiredApprovals());
 
 		ApprovalResult second = service.decide(transferId, checker2Id, Decision.APPROVED, null);
-		assertEquals(TransferStatus.APPROVED, second.status());
+		assertEquals(TransferStatus.POSTED, second.status());
 	}
 
 	@Test

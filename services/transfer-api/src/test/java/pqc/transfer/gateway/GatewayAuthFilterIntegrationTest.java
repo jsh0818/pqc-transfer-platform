@@ -64,7 +64,7 @@ class GatewayAuthFilterIntegrationTest {
 
 	@Test
 	void 시험_값_표의_요청은_필터를_통과해_접수된다() throws Exception {
-		when(accepts.accept(any())).thenReturn(new AcceptResult(false, 52001, TransferStatus.PENDING_APPROVAL,
+		when(accepts.accept(any())).thenReturn(new AcceptResult(false, 52001, TransferStatus.PENDING_APPROVAL, null,
 				Instant.parse("2026-11-23T05:50:13.987Z")));
 
 		mvc.perform(signed(AdrTestVector.BODY)).andExpect(status().isCreated())

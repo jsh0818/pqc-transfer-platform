@@ -15,7 +15,8 @@ public class Account {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "corporation_id", nullable = false)
+	/** 은행 내부 계좌(V3)는 기업이 없어 null이다. 이 생성자로는 고객 계좌만 만든다. */
+	@Column(name = "corporation_id")
 	private Long corporationId;
 
 	@Column(name = "account_no", nullable = false)

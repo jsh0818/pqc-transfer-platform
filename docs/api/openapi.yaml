@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: PQC 펌뱅킹 이체 API (초안 v0.3)
-  version: 0.3.0
+  title: PQC 펌뱅킹 이체 API (초안 v0.4)
+  version: 0.4.0
   description: |
     기업이 은행 게이트웨이에 이체를 요청하고, 결재자가 승인하는 API 계약이다.
     `docs/api/message-spec.md`(전문 규격)와 `docs/erd/erd.md`(DB)를 이 형식으로 옮겼다.
@@ -41,7 +41,7 @@ info:
     | 403 | E1003, E2006, E2010 |
     | 404 | E2008 |
     | 409 | E2007, E2009, E2011 |
-    | 422 | E2002, E2004, E2005 |
+    | 422 | E2002, E2004, E2005, E2012 |
     | 500 | E9000 |
 servers:
   - url: http://localhost:8080
@@ -64,6 +64,10 @@ paths:
         같은 키로 다른 내용을 보내면 409(`E2011`)이고 기존 이체는 바뀌지 않는다. 내용은 `transfer`의 해시로 비교하므로
         재시도할 때는 `requested_at`까지 처음 보낸 문자열을 그대로 쓴다(ADR-0005).
         승인이 필요한 금액이면 `PENDING_APPROVAL`로 접수된다. 기업의 정책 구간에 들지 않는 금액은 승인 1명이 필요하다.
+        승인이 필요 없으면 접수와 함께 원장에 기록하고 `POSTED`로 답한다(ADR-0006).
+        승인이 필요해도 접수할 때 잔액과 입금 계좌를 확인한다. 금액을 묶어 두지는 않으므로 마지막 승인 때 `FAILED`가 될 수 있다.
+        `to_bank_code`가 우리 은행이면 `to_account_no`가 우리 은행의 ACTIVE 계좌여야 하고(아니면 `E2012`),
+        출금 계좌와 같으면 `E1000`이다.
       security: []   # 토큰 인증 없음. 본문의 `security` 객체(서명)로 인증한다.
       requestBody:
         required: true
@@ -203,10 +207,11 @@ paths:
       summary: 결재(승인 또는 거절)
       description: |
         이체를 만든 사람(maker)과 승인하는 사람(checker)은 달라야 한다(규칙 R4).
-        같은 사람이면 `E2006`으로 거부한다. 필요한 승인 수가 모두 채워지면 `APPROVED`가 되어 원장에 기록된다.
+        같은 사람이면 `E2006`으로 거부한다. 필요한 승인 수가 모두 채워지면 같은 트랜잭션에서 원장에 기록되어 `POSTED`가 된다.
+        그때 잔액이 모자라거나 계좌가 동결되어 기록할 수 없으면 승인은 남고 이체는 `FAILED`가 된다. 이것도 200으로 답한다(ADR-0006).
         결재자는 활성 상태의 `CHECKER`이고 출금 계좌와 같은 기업 소속이어야 한다. 역할이나 상태가 맞지 않으면 `E2010`이다.
         다른 기업의 결재자에게는 이체가 있는지 알려 주지 않으려고 `E2008`(404)로 답한다.
-        같은 사람이 같은 이체를 두 번 결재하면 `E2009`, 이미 승인·거절이 끝난 이체이면 `E2007`이다.
+        같은 사람이 같은 이체를 두 번 결재하면 `E2009`, 이미 끝난 이체(`POSTED`, `FAILED`, `REJECTED`)이면 `E2007`이다.
         거절(`REJECTED`)에는 `reason`이 필수이고, 없으면 `E1000`이다.
 
         **결재자 신원(임시)**: 계약은 JWT(`bearerAuth`)이고 JWT 검증은 W7 어드민과 함께 만든다.
@@ -234,7 +239,7 @@ paths:
                 $ref: '#/components/schemas/ApprovalResponse'
               example:
                 transfer_id: 52001
-                status: APPROVED
+                status: POSTED
                 approvals_done: 1
                 approvals_required: 1
         '400':
@@ -420,7 +425,9 @@ components:
     TransferStatus:
       type: string
       enum: [REQUESTED, PENDING_APPROVAL, APPROVED, POSTED, REJECTED, FAILED]
-      description: ERD의 이체 상태 흐름과 같다. 앞으로만 진행한다
+      description: |
+        ERD의 이체 상태 흐름과 같다. 앞으로만 진행한다. `POSTED`, `REJECTED`, `FAILED`는 끝난 상태다.
+        승인과 원장 기록을 한 트랜잭션에서 하므로 `APPROVED`로 답하는 일은 없다(ADR-0006)
 
     TransferResponse:
       type: object
@@ -436,6 +443,13 @@ components:
           format: int64
         status:
           $ref: '#/components/schemas/TransferStatus'
+        failure_code:
+          type: string
+          enum: [E2002, E2005, E2012]
+          description: |
+            `status`가 `FAILED`일 때만 있다. 승인은 끝났지만 원장에 기록하지 못한 이유다.
+            E2002 잔액 부족, E2005 출금 계좌 동결, E2012 입금 계좌를 쓸 수 없음.
+            다시 보내려면 새 `idempotency_key`를 쓴다(같은 키는 이 결과를 다시 받는다)
         processed_at:
           type: string
           format: date-time
@@ -492,12 +506,14 @@ components:
             - E2009
             - E2010
             - E2011
+            - E2012
             - E9000
           description: |
             E1000 형식 오류, E1001 서명 검증 실패, E1002 재전송 의심, E1003 허용되지 않은 암호 모드,
             E2002 잔액 부족, E2004 한도 초과, E2005 출금 계좌를 쓸 수 없음, E2006 작성자와 승인자가 같음,
             E2007 이미 처리된 이체(상태 불일치), E2008 이체를 찾을 수 없음, E2009 같은 사람이 이미 결재함,
-            E2010 결재 권한 없음(역할·상태), E2011 같은 키로 다른 내용이 이미 접수됨, E9000 서버 내부 오류.
+            E2010 결재 권한 없음(역할·상태), E2011 같은 키로 다른 내용이 이미 접수됨,
+            E2012 입금 계좌를 쓸 수 없음, E9000 서버 내부 오류.
             E1001~E1003의 message는 원인을 알려 주지 않고, 상세 원인은 내부 감사 로그에만 남긴다.
         message:
           type: string
@@ -571,7 +587,7 @@ components:
             result_code: E2011
             message: 같은 idempotency_key로 다른 내용의 이체가 이미 접수되었습니다
     Unprocessable:
-      description: 잔액 부족(E2002), 한도 초과(E2004), 출금 계좌를 쓸 수 없음(E2005. 없는 계좌, 다른 기업 계좌, 동결을 구별하지 않는다)
+      description: 잔액 부족(E2002), 한도 초과(E2004), 출금 계좌를 쓸 수 없음(E2005. 없는 계좌, 다른 기업 계좌, 동결을 구별하지 않는다), 우리 은행의 입금 계좌를 쓸 수 없음(E2012. 없는 계좌와 동결을 구별하지 않는다)
       content:
         application/json:
           schema:

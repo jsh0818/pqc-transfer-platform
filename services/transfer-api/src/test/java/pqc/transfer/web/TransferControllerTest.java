@@ -78,7 +78,7 @@ class TransferControllerTest {
 	}
 
 	void willReturn(boolean duplicate, TransferStatus status, String acceptedAt) {
-		when(service.accept(any())).thenReturn(new AcceptResult(duplicate, 52001, status, Instant.parse(acceptedAt)));
+		when(service.accept(any())).thenReturn(new AcceptResult(duplicate, 52001, status, null, Instant.parse(acceptedAt)));
 	}
 
 	// 정상
@@ -219,8 +219,23 @@ class TransferControllerTest {
 
 	// 거부와 오류
 
+	@Test
+	void 실패한_이체의_재시도에는_failure_code를_준다() throws Exception {
+		when(service.accept(any())).thenReturn(new AcceptResult(true, 52001, TransferStatus.FAILED, "E2002",
+				Instant.parse("2026-11-23T05:50:13Z")));
+		send(VALID).andExpect(status().isOk()).andExpect(jsonPath("$.result_code").value("E2001"))
+				.andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.failure_code").value("E2002"));
+	}
+
+	@Test
+	void 실패가_아니면_failure_code_항목이_없다() throws Exception {
+		willReturn(false, TransferStatus.POSTED, "2026-11-23T05:50:13Z");
+		send(VALID).andExpect(status().isCreated()).andExpect(jsonPath("$.failure_code").doesNotHaveJsonPath());
+	}
+
 	@ParameterizedTest
-	@EnumSource(value = ErrorCode.class, names = { "ACCOUNT_UNAVAILABLE", "KEY_REUSED" })
+	@EnumSource(value = ErrorCode.class, names = { "ACCOUNT_UNAVAILABLE", "KEY_REUSED", "INSUFFICIENT_BALANCE",
+			"PAYEE_UNAVAILABLE" })
 	void 접수_거부는_정해진_코드와_상태로_답하고_기존_이체를_알려_주지_않는다(ErrorCode code) throws Exception {
 		when(service.accept(any())).thenThrow(new AcceptException(code));
 		send(VALID).andExpect(status().is(code.httpStatus()))

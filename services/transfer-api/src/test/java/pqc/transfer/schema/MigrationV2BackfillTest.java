@@ -15,7 +15,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * 이미 데이터가 있는 V1 DB에 V2를 적용해도 기존 행이 제대로 채워지는지 확인한다.
- * 앱이 쓰는 스키마(public)는 시작할 때 이미 V2까지 적용되어 있으므로, 시험용 스키마를 따로 만들어
+ * 앱이 쓰는 스키마(public)는 시작할 때 이미 최신까지 적용되어 있으므로, 시험용 스키마를 따로 만들어
  * V1까지만 적용 → V1 형태로 데이터 넣기 → V2 적용 순서로 재현한다. 끝나면 스키마를 지운다.
  * 연결 풀(Hikari)을 쓰면 다른 시험의 연결에 영향이 갈 수 있어 이 시험만의 연결을 쓴다.
  */
@@ -80,7 +80,7 @@ class MigrationV2BackfillTest {
 		insert(jdbc, cols + "('K4', " + accountB + ", '088', '1', 5000, 'APPROVED', " + makerB
 				+ ", 'h', 'LEGACY')"); // 정책 없음 → 0명
 
-		flyway(null).migrate();
+		flyway("2").migrate();
 
 		List<Map<String, Object>> rows = jdbc.queryForList("SELECT idempotency_key, corporation_id, "
 				+ "required_approvals FROM " + s + "transfer_request ORDER BY idempotency_key");

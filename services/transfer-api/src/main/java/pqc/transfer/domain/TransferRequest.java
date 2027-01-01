@@ -18,7 +18,7 @@ public class TransferRequest {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	// 상태(status) 외의 열은 접수 뒤 바꾸지 않는다(R12, DB 트리거로도 막는다). 그래서 updatable = false다.
+	// 상태(status)와 실패 이유(failure_code) 외의 열은 접수 뒤 바꾸지 않는다(R12, DB 트리거로도 막는다). 그래서 updatable = false다.
 
 	/** 이체의 기업. 멱등성 키는 이 기업 안에서 유일하다(R1). 출금 계좌·작성자도 이 기업 소속이어야 한다(R11). */
 	@Column(name = "corporation_id", nullable = false, updatable = false)
@@ -65,6 +65,10 @@ public class TransferRequest {
 	@Column(name = "requested_at", nullable = false, updatable = false)
 	private Instant requestedAt = Instant.now();
 
+	/** 기록하지 못한 이유(E2002, E2005, E2012). FAILED일 때만 있다(DB CHECK). */
+	@Column(name = "failure_code")
+	private String failureCode;
+
 	protected TransferRequest() {
 	}
 
@@ -96,6 +100,25 @@ public class TransferRequest {
 		this.status = TransferStatus.REJECTED;
 	}
 
+	/** 승인된 이체를 원장에 기록했다. 전표와 같은 트랜잭션에서만 부른다(R13, 커밋 때 DB가 확인한다). */
+	public void post() {
+		requireApproved();
+		this.status = TransferStatus.POSTED;
+	}
+
+	/** 승인됐지만 원장에 기록할 수 없다. 끝난 상태라 다시 보내려면 새 idempotency_key를 쓴다. */
+	public void fail(String failureCode) {
+		requireApproved();
+		this.status = TransferStatus.FAILED;
+		this.failureCode = failureCode;
+	}
+
+	private void requireApproved() {
+		if (status != TransferStatus.APPROVED) {
+			throw new IllegalStateException("승인된 상태가 아니다: " + status);
+		}
+	}
+
 	private void requirePending() {
 		if (status != TransferStatus.PENDING_APPROVAL) {
 			throw new IllegalStateException("승인 대기 상태가 아니다: " + status);
@@ -114,12 +137,24 @@ public class TransferRequest {
 		return fromAccountId;
 	}
 
+	public String getToBankCode() {
+		return toBankCode;
+	}
+
+	public String getToAccountNo() {
+		return toAccountNo;
+	}
+
 	public long getAmount() {
 		return amount;
 	}
 
 	public TransferStatus getStatus() {
 		return status;
+	}
+
+	public String getFailureCode() {
+		return failureCode;
 	}
 
 	public int getRequiredApprovals() {

@@ -76,7 +76,7 @@ class ApprovalApiIntegrationTest {
 	}
 
 	@Test
-	void 두_결재자가_차례로_승인하면_APPROVED가_된다() throws Exception {
+	void 두_결재자가_차례로_승인하면_POSTED가_된다() throws Exception {
 		decide(checker1Id, "{\"decision\":\"APPROVED\"}")
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.transfer_id").value(transferId))
@@ -86,10 +86,10 @@ class ApprovalApiIntegrationTest {
 
 		decide(checker2Id, "{\"decision\":\"APPROVED\"}")
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.status").value("APPROVED"))
+				.andExpect(jsonPath("$.status").value("POSTED"))
 				.andExpect(jsonPath("$.approvals_done").value(2));
 
-		assertEquals(TransferStatus.APPROVED, transfers.findById(transferId).orElseThrow().getStatus());
+		assertEquals(TransferStatus.POSTED, transfers.findById(transferId).orElseThrow().getStatus());
 	}
 
 	@Test
