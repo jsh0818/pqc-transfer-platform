@@ -178,7 +178,8 @@ class TransferApiClientTest {
 
     /**
      * 2xx는 이체가 이미 접수됐다는 뜻이라 result_code가 없어도 E9000(실패)로 바꾸지 않는다.
-     * 실패로 답하면 기업이 새 idempotency_key로 다시 보내 이중 이체가 될 수 있다. 명세 위반은 경고 로그로 찾는다(본문은 남기지 않음).
+     * 같은 키로 재시도하면 E2001로 안전하지만, 실패로 답했을 때 기업이 규격과 달리 새 idempotency_key로 보내면 이중 이체가 된다.
+     * 명세 위반은 경고 로그로 찾는다(본문은 남기지 않음).
      */
     @Test
     void 이체_API의_2xx는_result_code가_없어도_그대로_돌려주고_경고를_남긴다(CapturedOutput output) {

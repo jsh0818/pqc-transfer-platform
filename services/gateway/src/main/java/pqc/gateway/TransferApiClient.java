@@ -18,7 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
  * 5xx나 JSON이 아닌 응답은 내부 오류 내용이 섞일 수 있어 기업에 넘기지 않고 E9000으로 바꾼다.
  * 401은 이체 API가 게이트웨이 서명을 거부한 것이라(기업 잘못이 아니라 키·시계 설정 오류나 내부 위조) E9000으로 바꾼다.
  * 4xx인데 본문에 result_code가 없으면(Spring 기본 404 본문 등) 전문 규격의 오류가 아니라 경로·설정 문제이므로 E9000으로 바꾼다.
- * 2xx는 result_code가 없어도 넘기고 로그에 경고만 남긴다(이체가 이미 접수됐으므로 실패로 답하면 기업이 새 키로 다시 보내 이중 이체가 될 수 있다).
+ * 2xx JSON은 result_code가 없어도 넘기고 로그에 경고만 남긴다. 2xx는 이체가 이미 접수됐다는 뜻이라서다. 기업이 규격대로 같은 idempotency_key로
+ * 재시도하면 E2001로 안전하지만, 규격과 달리 새 키로 보내면 이중 이체가 된다. JSON이 아닌 2xx는 내용을 알 수 없어 E9000이다.
  *
  * 넘기는 형식(이체 API와 맞출 것):
  * <pre>
@@ -40,11 +41,16 @@ public interface TransferApiClient {
     /**
      * TRANSFER_API_URL을 확인한다. 틀리면 게이트웨이가 시작하지 않는다(설정 실수가 요청마다 이체 API의 401 → E9000으로만 보이지 않게).
      * 경로나 쿼리가 있으면 실제로 가는 경로(예 /api/v1/transfers)와 게이트웨이 서명의 경로(/v1/transfers)가 달라진다.
+     * 사용자 정보(user:pw@)가 있으면 받지 않는다. 연결에 실패하면 RestClient 예외 메시지에 주소 전체가 들어가고,
+     * 그 예외가 E9000의 원인으로 스택과 함께 로그에 남는다(T9).
      * 오류 메시지에 주소를 넣지 않는다(주소에 사용자 정보가 들어 있을 수 있음, T9).
      */
     static String baseUrl(URI url) {
         if (url == null || !("http".equals(url.getScheme()) || "https".equals(url.getScheme())) || url.getHost() == null) {
             throw new IllegalStateException("이체 API 주소 형식 오류(TRANSFER_API_URL): http(s)://호스트:포트 형식이어야 함");
+        }
+        if (url.getRawUserInfo() != null) {
+            throw new IllegalStateException("이체 API 주소에 사용자 정보를 넣을 수 없음(TRANSFER_API_URL): 연결 오류 로그에 남음");
         }
         String path = url.getRawPath();
         if (!(path == null || path.isEmpty() || "/".equals(path)) || url.getRawQuery() != null
